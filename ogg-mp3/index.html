@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ogg → MP3 변환기</title>
+<style>
+:root{
+  --ink:#16181d;--fg:#2b2f38;--muted:#6b7280;--faint:#9aa1ad;
+  --line:#e3e6ea;--line2:#eef0f3;--bg:#f6f7f9;--card:#ffffff;
+  --accent:#111317;--accent2:#3b82f6;--ok-bg:#f0fdf4;--ok-line:#bbf7d0;--ok-ink:#166534;
+  --warn-bg:#fff7ed;--warn-line:#fed7aa;--warn-ink:#9a3412;
+}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:"Pretendard","Malgun Gothic","맑은 고딕",system-ui,-apple-system,sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right));padding-block:40px}
+.kbadge{display:inline-block;font-size:12px;letter-spacing:.14em;font-weight:700;color:var(--accent2);text-transform:uppercase;margin-bottom:8px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px;color:var(--ink);letter-spacing:-.02em;font-weight:800}
+.lead{font-size:15px;color:var(--muted);margin:0 0 26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
+.card h2{font-size:16px;margin:0 0 12px;color:var(--ink);font-weight:800}
+.info p{margin:0 0 10px;font-size:14px}.info p:last-child{margin:0}.info b{color:var(--ink)}
+.note{border-radius:12px;padding:12px 14px;font-size:13.5px;margin-top:10px}
+.note.ok{background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok-ink)}
+.note.warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:34px 18px;text-align:center;background:#fafbfc;cursor:pointer;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--accent2);background:#eff5ff}
+.drop strong{display:block;font-size:16px;color:var(--ink);margin-bottom:6px}
+.drop span{font-size:13px;color:var(--faint)}
+.controls{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.controls label{font-size:13.5px;color:var(--muted);display:flex;align-items:center;gap:8px}
+select{font-size:14px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.btn{font-size:15px;font-weight:700;padding:12px 22px;border-radius:12px;border:0;cursor:pointer;background:var(--accent);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sm{font-size:13px;padding:8px 14px;font-weight:600}
+.items{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.item{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:8px}
+.item-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.item-name{font-weight:700;font-size:14px;color:var(--ink);word-break:break-all}
+.item-meta{font-size:12px;color:var(--muted)}
+.bar{height:7px;background:var(--line2);border-radius:5px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--accent2);transition:width .2s}
+.item audio{width:100%;height:34px}
+.item-done{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.state{font-size:12px;color:var(--muted)}.state.ok{color:var(--ok-ink)}.state.err{color:#b91c1c}
+footer{text-align:center;color:var(--faint);font-size:12.5px;margin-top:24px;line-height:1.7}
+footer b{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kbadge">CONNECT · TOOL</div>
+  <h1>Ogg → MP3 변환기</h1>
+  <p class="lead">Ogg 음원을 MP3로 바꿔 저장합니다. 파일은 서버로 올라가지 않고 브라우저 안에서 변환됩니다.</p>
+
+  <section class="card info">
+    <h2>어떻게 동작하나요?</h2>
+    <p>브라우저가 <b>Ogg 음원을 읽어(디코딩)</b> 소리 데이터로 풀고, <b>MP3로 다시 인코딩</b>해 저장합니다. 이 과정은 모두 <b>내 컴퓨터 안</b>에서 끝나며 인터넷으로 파일을 보내지 않습니다.</p>
+    <div class="note ok"><b>✓ 오프라인·무설치</b> — 외부 서버·AI 없이 브라우저에서 변환. 여러 파일을 한 번에 넣을 수 있습니다.</div>
+    <div class="note warn"><b>참고</b> — 큰 파일은 브라우저 변환이라 다소 걸릴 수 있습니다. 긴 녹음·대량 작업은 데스크톱(ffmpeg) 버전이 더 빠릅니다.</div>
+  </section>
+
+  <section class="card">
+    <h2>파일 선택</h2>
+    <div class="drop" id="drop"><strong>여기로 Ogg 파일을 끌어다 놓기</strong><span>또는 눌러서 선택 · 여러 개 가능 (.ogg)</span><input id="file" type="file" accept=".ogg,audio/ogg,audio/*" multiple hidden></div>
+    <div class="controls">
+      <label>음질(비트레이트)
+        <select id="bitrate">
+          <option value="128">128 kbps · 작음</option>
+          <option value="192" selected>192 kbps · 표준</option>
+          <option value="320">320 kbps · 고음질</option>
+        </select>
+      </label>
+      <button class="btn" id="go" disabled>MP3로 변환</button>
+    </div>
+    <ul class="items" id="items"></ul>
+  </section>
+
+  <footer>
+    <b>네오픽스코리아 대표 이현구</b> <span style="color:var(--faint)">with AI</span><br>
+    외부 서버·AI 없이 브라우저에서 변환 · 내 파일은 업로드되지 않습니다.
+  </footer>
+</div>
+
+<script src="lame.min.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const drop=$('drop'), fileInput=$('file'), itemsEl=$('items'), goBtn=$('go'), bitrateSel=$('bitrate');
+  let queue=[]; // {file, li, bar, state}
+
+  function human(n){ if(n<1024)return n+' B'; if(n<1048576)return (n/1024).toFixed(0)+' KB'; return (n/1048576).toFixed(1)+' MB'; }
+
+  function addFiles(list){
+    for(const f of list){
+      if(!/\.ogg$/i.test(f.name) && !/ogg/i.test(f.type)){ /* allow but warn */ }
+      const li=document.createElement('li'); li.className='item';
+      li.innerHTML=`<div class="item-top"><span class="item-name"></span><span class="item-meta"></span></div><div class="bar"><i></i></div><div class="item-done"><span class="state">대기 중</span></div>`;
+      li.querySelector('.item-name').textContent=f.name;
+      li.querySelector('.item-meta').textContent=human(f.size);
+      itemsEl.appendChild(li);
+      queue.push({file:f, li, bar:li.querySelector('.bar>i'), done:li.querySelector('.item-done'), state:li.querySelector('.state')});
+    }
+    goBtn.disabled=queue.length===0;
+  }
+
+  drop.addEventListener('click',()=>fileInput.click());
+  fileInput.addEventListener('change',e=>{ addFiles(e.target.files); fileInput.value=''; });
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+  drop.addEventListener('drop',e=>{ if(e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
+
+  function f32toi16(input){
+    const out=new Int16Array(input.length);
+    for(let i=0;i<input.length;i++){ let s=Math.max(-1,Math.min(1,input[i])); out[i]=s<0?s*0x8000:s*0x7FFF; }
+    return out;
+  }
+
+  async function convertOne(job){
+    const kbps=parseInt(bitrateSel.value,10);
+    job.state.textContent='읽는 중…'; job.state.className='state';
+    const buf=await job.file.arrayBuffer();
+    const ac=new (window.AudioContext||window.webkitAudioContext)();
+    let audio;
+    try{ audio=await ac.decodeAudioData(buf.slice(0)); }
+    catch(e){ ac.close(); throw new Error('이 파일을 디코딩할 수 없습니다(지원하지 않는 형식일 수 있어요).'); }
+    const channels=Math.min(2,audio.numberOfChannels);
+    const sr=audio.sampleRate;
+    const left=f32toi16(audio.getChannelData(0));
+    const right=channels>1?f32toi16(audio.getChannelData(1)):null;
+    ac.close();
+    const enc=new lamejs.Mp3Encoder(channels, sr, kbps);
+    const block=1152; const data=[]; const total=left.length;
+    job.state.textContent='변환 중…';
+    for(let i=0;i<total;i+=block){
+      const l=left.subarray(i,i+block);
+      const r=right?right.subarray(i,i+block):null;
+      const mp3=channels>1?enc.encodeBuffer(l,r):enc.encodeBuffer(l);
+      if(mp3.length>0) data.push(new Int8Array(mp3));
+      if((i/block)%32===0){ job.bar.style.width=Math.round(i/total*100)+'%'; await new Promise(r=>setTimeout(r)); }
+    }
+    const end=enc.flush(); if(end.length>0) data.push(new Int8Array(end));
+    job.bar.style.width='100%';
+    const blob=new Blob(data,{type:'audio/mpeg'});
+    const url=URL.createObjectURL(blob);
+    const name=job.file.name.replace(/\.[^.]+$/,'')+'.mp3';
+    job.done.innerHTML='';
+    const st=document.createElement('span'); st.className='state ok'; st.textContent='완료 · '+human(blob.size);
+    const a=document.createElement('a'); a.className='btn sm'; a.href=url; a.download=name; a.textContent='MP3 다운로드';
+    const au=document.createElement('audio'); au.controls=true; au.src=url;
+    job.done.append(st,a); job.li.appendChild(au);
+  }
+
+  goBtn.addEventListener('click',async()=>{
+    goBtn.disabled=true; bitrateSel.disabled=true;
+    for(const job of queue){
+      if(job.finished) continue;
+      try{ await convertOne(job); job.finished=true; }
+      catch(e){ job.state.textContent='실패 · '+e.message; job.state.className='state err'; job.finished=true; }
+    }
+    bitrateSel.disabled=false;
+    // 변환 완료된 것은 큐에 남기되 재변환 방지, 새 파일 추가 시 버튼 재활성화
+    goBtn.disabled=false;
+  });
+})();
+</script>
+</body>
+</html>

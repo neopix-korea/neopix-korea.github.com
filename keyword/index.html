@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>키워드 분석 도구</title>
+<style>
+:root{--ink:#16181d;--fg:#2b2f38;--muted:#6b7280;--faint:#9aa1ad;--line:#e3e6ea;--line2:#eef0f3;--bg:#f6f7f9;--card:#fff;--accent:#111317;--accent2:#3b82f6;--bar:#c7dbff}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:"Pretendard","Malgun Gothic","맑은 고딕",system-ui,-apple-system,sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:880px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right));padding-block:40px}
+.kbadge{display:inline-block;font-size:12px;letter-spacing:.14em;font-weight:700;color:var(--accent2);text-transform:uppercase;margin-bottom:8px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px;color:var(--ink);letter-spacing:-.02em;font-weight:800}
+.lead{font-size:15px;color:var(--muted);margin:0 0 26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
+.card h2{font-size:16px;margin:0 0 12px;color:var(--ink);font-weight:800}
+textarea{width:100%;min-height:200px;font-size:14px;line-height:1.7;padding:14px;border:1.5px solid var(--line);border-radius:12px;resize:vertical;font-family:inherit;color:var(--ink)}
+textarea:focus{outline:none;border-color:var(--accent2);box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+.controls{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.controls label{font-size:13.5px;color:var(--muted);display:flex;align-items:center;gap:8px}
+select{font-size:14px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.btn{font-size:15px;font-weight:700;padding:12px 22px;border-radius:12px;border:0;cursor:pointer;background:var(--accent);color:#fff}
+.btn.sm{font-size:13px;padding:8px 14px;font-weight:600;background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.summary{display:flex;gap:22px;flex-wrap:wrap;margin:4px 0 16px;font-size:13px;color:var(--muted)}
+.summary b{color:var(--ink);font-size:17px;font-weight:800;display:block}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11.5px;color:var(--muted);border-bottom:1.5px solid var(--ink);padding:6px 8px;font-weight:700}
+td{padding:7px 8px;border-bottom:1px solid var(--line2);font-size:13.5px;vertical-align:middle}
+td.rk{color:var(--faint);width:30px;font-weight:700;text-align:right}
+td.kw{font-weight:700;color:var(--ink);width:150px;word-break:break-all}
+td.ct{width:60px;text-align:right;font-variant-numeric:tabular-nums}
+.barcell{width:100%}.barcell .b{height:14px;background:var(--bar);border-radius:4px;min-width:2px}
+.note{border-radius:12px;padding:12px 14px;font-size:13px;margin-top:14px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412}
+footer{text-align:center;color:var(--faint);font-size:12.5px;margin-top:24px;line-height:1.7}footer b{color:var(--muted)}
+.empty{color:var(--faint);font-size:14px;padding:12px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kbadge">CONNECT · TOOL</div>
+  <h1>키워드 분석 도구</h1>
+  <p class="lead">글을 붙여넣으면 자주 나온 핵심어를 세어 보여 줍니다. 마케팅 문구·리뷰·설문 답변의 키워드를 한눈에.</p>
+
+  <section class="card">
+    <h2>분석할 글</h2>
+    <textarea id="text" placeholder="여기에 분석할 글을 붙여넣으세요. (제품 리뷰, 설문 답변, SNS 댓글, 기사 등)"></textarea>
+    <div class="controls">
+      <label>표시 개수 <select id="topn"><option>20</option><option selected>30</option><option>50</option><option>100</option></select></label>
+      <label>최소 글자수 <select id="minlen"><option>1</option><option selected>2</option><option>3</option></select></label>
+      <label><input type="checkbox" id="josa" checked> 한국어 조사 간이 제거</label>
+      <button class="btn" id="go">분석하기</button>
+      <button class="btn sm" id="csv" hidden>CSV 복사</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>분석 결과</h2>
+    <div class="summary" id="summary"></div>
+    <div id="result"><p class="empty">위에 글을 넣고 <b>분석하기</b>를 누르세요.</p></div>
+    <div class="note">한국어는 형태소 분석 대신 <b>조사 간이 제거</b>로 처리합니다. "마케팅을·마케팅이"를 "마케팅"으로 합치지만 완벽하지 않을 수 있어요. 불필요한 낱말이 보이면 참고만 하세요.</div>
+  </section>
+
+  <footer><b>네오픽스코리아 대표 이현구</b> <span style="color:var(--faint)">with AI</span><br>외부 서버·AI 없이 브라우저에서 분석 · 글은 업로드되지 않습니다.</footer>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const STOP=new Set('의 가 이 은 는 을 를 에 와 과 도 로 으로 에서 에게 한테 부터 까지 만 나 또 또는 그리고 그러나 하지만 그래서 그런데 그 저 이 것 수 등 및 더 때 중 안 위 아래 안에 이런 저런 그런 해서 하여 하는 한 할 함 했다 합니다 있다 없다 있는 없는 있습니다 없습니다 대한 대해 통해 위해 또한 매우 가장 너무 정말 바로 다시 모든 각 그것 저것 이것 때문 경우 the a an and or of to in on for is are was were be been this that these those with as at by it its from your you we our us they their he she his her not no do does did will would can could should may might about into over under then than so if but'.split(/\s+/));
+  const JOSA=['으로써','으로서','에서는','에게서','이라는','라는','으로','에서','에게','한테','께서','까지','부터','처럼','보다','마다','조차','밖에','이나','이란','으론','이라','에는','에도','에만','은','는','이','가','을','를','에','의','와','과','도','만','나','란','든','고','야','라'];
+  function stripJosa(w){ if(!/[가-힣]$/.test(w))return w; for(const j of JOSA){ if(w.length-j.length>=2 && w.endsWith(j)) return w.slice(0,-j.length);} return w; }
+
+  function analyze(){
+    const text=$('text').value;
+    const minlen=parseInt($('minlen').value,10), topn=parseInt($('topn').value,10), useJosa=$('josa').checked;
+    const raw=(text.toLowerCase().match(/[가-힣]+|[a-z][a-z0-9]*/g))||[];
+    const counts=new Map(); let total=0;
+    for(let w of raw){
+      if(/[가-힣]/.test(w) && useJosa) w=stripJosa(w);
+      if(w.length<minlen) continue;
+      if(STOP.has(w)) continue;
+      counts.set(w,(counts.get(w)||0)+1); total++;
+    }
+    const sorted=[...counts.entries()].sort((a,b)=>b[1]-a[1]);
+    const max=sorted.length?sorted[0][1]:1;
+    $('summary').innerHTML=`<div><b>${total.toLocaleString()}</b>전체 낱말</div><div><b>${counts.size.toLocaleString()}</b>고유 낱말</div><div><b>${sorted.length?sorted[0][0]:'-'}</b>1위 키워드</div>`;
+    const top=sorted.slice(0,topn);
+    if(!top.length){ $('result').innerHTML='<p class="empty">분석할 낱말이 없습니다.</p>'; $('csv').hidden=true; return; }
+    $('result').innerHTML='<table><thead><tr><th>#</th><th>키워드</th><th>빈도</th><th>비율</th></tr></thead><tbody>'+
+      top.map((e,i)=>{const pct=(e[1]/total*100); return `<tr><td class="rk">${i+1}</td><td class="kw">${e[0].replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</td><td class="ct">${e[1]}</td><td class="barcell"><div class="b" style="width:${(e[1]/max*100).toFixed(1)}%"></div><span style="font-size:11px;color:var(--muted)">${pct.toFixed(1)}%</span></td></tr>`;}).join('')+'</tbody></table>';
+    $('csv').hidden=false;
+    $('csv').onclick=()=>{ const rows=['순위,키워드,빈도,비율(%)'].concat(top.map((e,i)=>`${i+1},${e[0]},${e[1]},${(e[1]/total*100).toFixed(2)}`)); navigator.clipboard?.writeText(rows.join('\n')).then(()=>{$('csv').textContent='복사됨 ✓';setTimeout(()=>$('csv').textContent='CSV 복사',1500);}).catch(()=>{}); };
+  }
+  $('go').addEventListener('click',analyze);
+})();
+</script>
+</body>
+</html>

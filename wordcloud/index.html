@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>워드 클라우드 생성기</title>
+<style>
+:root{--ink:#16181d;--fg:#2b2f38;--muted:#6b7280;--faint:#9aa1ad;--line:#e3e6ea;--line2:#eef0f3;--bg:#f6f7f9;--card:#fff;--accent:#111317;--accent2:#3b82f6}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:"Pretendard","Malgun Gothic","맑은 고딕",system-ui,-apple-system,sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right));padding-block:40px}
+.kbadge{display:inline-block;font-size:12px;letter-spacing:.14em;font-weight:700;color:var(--accent2);text-transform:uppercase;margin-bottom:8px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px;color:var(--ink);letter-spacing:-.02em;font-weight:800}
+.lead{font-size:15px;color:var(--muted);margin:0 0 26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
+.card h2{font-size:16px;margin:0 0 12px;color:var(--ink);font-weight:800}
+textarea{width:100%;min-height:150px;font-size:14px;line-height:1.7;padding:14px;border:1.5px solid var(--line);border-radius:12px;resize:vertical;font-family:inherit;color:var(--ink)}
+textarea:focus{outline:none;border-color:var(--accent2);box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+.controls{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.controls label{font-size:13.5px;color:var(--muted);display:flex;align-items:center;gap:8px}
+select{font-size:14px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.btn{font-size:15px;font-weight:700;padding:12px 22px;border-radius:12px;border:0;cursor:pointer;background:var(--accent);color:#fff}
+.btn.sm{font-size:13px;padding:8px 14px;font-weight:600;background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.canvas-wrap{margin-top:4px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+#cloud{display:block;width:100%;height:auto;aspect-ratio:9/5}
+.empty{color:var(--faint);font-size:14px;padding:30px 0;text-align:center}
+footer{text-align:center;color:var(--faint);font-size:12.5px;margin-top:24px;line-height:1.7}footer b{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kbadge">CONNECT · TOOL</div>
+  <h1>워드 클라우드 생성기</h1>
+  <p class="lead">글을 붙여넣으면 자주 나온 낱말을 크기로 보여 주는 그림을 만듭니다. 리뷰·설문·SNS 반응을 한 장으로.</p>
+
+  <section class="card">
+    <h2>글 입력</h2>
+    <textarea id="text" placeholder="여기에 글을 붙여넣으세요. (리뷰, 설문 답변, 댓글, 기사 등)"></textarea>
+    <div class="controls">
+      <label>낱말 수 <select id="maxwords"><option>40</option><option selected>70</option><option>120</option></select></label>
+      <label>색상 <select id="theme">
+        <option value="dark" selected>진한색</option>
+        <option value="blue">블루</option>
+        <option value="warm">웜</option>
+      </select></label>
+      <label><input type="checkbox" id="josa" checked> 조사 간이 제거</label>
+      <button class="btn" id="go">만들기</button>
+      <button class="btn sm" id="png" hidden>PNG 다운로드</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>결과</h2>
+    <div class="canvas-wrap"><canvas id="cloud" width="900" height="500"></canvas></div>
+    <p class="empty" id="empty">위에 글을 넣고 <b>만들기</b>를 누르세요.</p>
+  </section>
+
+  <footer><b>네오픽스코리아 대표 이현구</b> <span style="color:var(--faint)">with AI</span><br>외부 서버·AI 없이 브라우저에서 생성 · 글은 업로드되지 않습니다.</footer>
+</div>
+
+<script src="wordcloud2.min.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const STOP=new Set('의 가 이 은 는 을 를 에 와 과 도 로 으로 에서 에게 한테 부터 까지 만 나 또 또는 그리고 그러나 하지만 그래서 그런데 그 저 이 것 수 등 및 더 때 중 안 위 아래 이런 저런 그런 해서 하여 한 할 함 했다 합니다 있다 없다 있는 없는 있습니다 없습니다 대한 대해 통해 위해 또한 매우 가장 너무 정말 바로 다시 모든 각 그것 저것 이것 때문 경우 the a an and or of to in on for is are was were be been this that these those with as at by it its from your you we our us they their not no do does did will would can could should about into then than so if but'.split(/\s+/));
+  const JOSA=['으로써','으로서','에서는','에게서','이라는','라는','으로','에서','에게','한테','께서','까지','부터','처럼','보다','마다','조차','밖에','이나','이란','으론','이라','에는','에도','에만','은','는','이','가','을','를','에','의','와','과','도','만','나','란','든','고','야','라'];
+  function stripJosa(w){ if(!/[가-힣]$/.test(w))return w; for(const j of JOSA){ if(w.length-j.length>=2 && w.endsWith(j)) return w.slice(0,-j.length);} return w; }
+  const THEMES={
+    dark:['#1f2937','#334155','#4b5563','#2563eb','#047857','#b45309','#9333ea'],
+    blue:['#1e3a8a','#1d4ed8','#2563eb','#3b82f6','#0ea5e9','#0369a1','#075985'],
+    warm:['#b45309','#c2410c','#dc2626','#db2777','#9a3412','#a16207','#ea580c']
+  };
+
+  function freqs(){
+    const text=$('text').value, useJosa=$('josa').checked;
+    const raw=(text.toLowerCase().match(/[가-힣]+|[a-z][a-z0-9]*/g))||[];
+    const m=new Map();
+    for(let w of raw){ if(/[가-힣]/.test(w)&&useJosa)w=stripJosa(w); if(w.length<2)continue; if(STOP.has(w))continue; m.set(w,(m.get(w)||0)+1); }
+    return [...m.entries()].sort((a,b)=>b[1]-a[1]);
+  }
+
+  function draw(){
+    const list=freqs().slice(0, parseInt($('maxwords').value,10));
+    const canvas=$('cloud');
+    if(!list.length){ $('empty').hidden=false; $('empty').textContent='분석할 낱말이 없습니다.'; $('png').hidden=true; const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height); return; }
+    $('empty').hidden=true;
+    const maxCount=list[0][1];
+    const scale=72/Math.sqrt(maxCount);
+    const palette=THEMES[$('theme').value]||THEMES.dark;
+    WordCloud(canvas, {
+      list, gridSize: 8, fontFamily: '"Malgun Gothic","맑은 고딕",sans-serif',
+      weightFactor: w => Math.max(12, 10 + Math.sqrt(w)*scale),
+      color: () => palette[Math.floor(Math.random()*palette.length)],
+      backgroundColor: '#ffffff', rotateRatio: 0.35, rotationSteps: 2, minRotation: -Math.PI/2, maxRotation: Math.PI/2,
+      shuffle: true, drawOutOfBound: false,
+    });
+    $('png').hidden=false;
+    $('png').onclick=()=>{ const a=document.createElement('a'); a.href=canvas.toDataURL('image/png'); a.download='wordcloud.png'; document.body.appendChild(a); a.click(); a.remove(); };
+  }
+  $('go').addEventListener('click',draw);
+})();
+</script>
+</body>
+</html>
