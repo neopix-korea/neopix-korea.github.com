@@ -95,6 +95,78 @@ function studentGallery() {
   return `<section class="make-student-gallery" id="student-gallery" aria-labelledby="student-gallery-title"><div class="section-heading"><h2 id="student-gallery-title">MAKE 수강생 작품</h2><p>직접 만든 홈페이지와 창작물을 만나보세요.</p></div><div class="make-student-grid">${makeStudentWorks.map(work => `<a class="make-student-card" href="${work.url}" target="_blank" rel="noopener noreferrer" aria-label="${work.name} · ${work.title} · 새 창에서 열기"><img src="${work.image}" width="960" height="600" alt="${work.name}의 ${work.title} 홈페이지 미리보기" loading="lazy"><div class="make-student-card-body"><div><h3>${work.name}</h3><p>${work.title}</p></div><span aria-hidden="true">↗</span></div></a>`).join('')}</div></section>`;
 }
 
+const ccStyle = `<style>
+.cc-tool{margin:0 0 36px}.cc-tool .section-heading{margin-bottom:16px}.cc-tool-card{max-width:620px}
+.cc-section{margin:0 0 40px;padding:30px;background:#fff;border:1px solid var(--line);border-radius:16px}
+.cc-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:8px}
+.cc-heading h2{margin:10px 0 0;font-size:24px;line-height:1.4}
+.cc-heading h2 span{margin-left:10px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
+.cc-heading p{margin:0;font-size:12px;line-height:1.7;color:var(--muted);max-width:360px}
+.cc-part{margin-top:26px}.cc-part h3{margin:0 0 12px;font-size:13px;letter-spacing:.05em;color:#547b18;text-transform:uppercase}
+.cc-list{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.cc-list li{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fafbf8}
+.cc-num{flex:0 0 34px;font-size:12px;font-weight:800;color:#547b18;font-variant-numeric:tabular-nums;padding-top:3px}
+.cc-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.cc-title{font-size:15px;font-weight:700;line-height:1.45}
+.cc-anchor{font-size:12.5px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.cc-note{margin-top:14px;font-size:12.5px;color:var(--muted)}
+@media(max-width:760px){.cc-section{padding:22px 20px}.cc-heading{display:block}.cc-heading p{margin-top:8px}}
+</style>`;
+
+const connectParts = [
+  ['1부 · 연결의 기초', [
+    ['C01', 'AI 앱의 구조와 개발 환경 이해하기', '문자 업무실·집필실 — 앱 구조 비교'],
+    ['C02', 'Python으로 반복 작업 자동화하기', 'WebP 일괄 변환기'],
+    ['C03', '웹과 API의 작동 원리 이해하기', 'Steam 리뷰 수집·색인 조회'],
+    ['C04', 'JSON·CSV로 데이터를 주고받기', '바이브코딩 도서관 — JSON 내보내기'],
+  ]],
+  ['2부 · AI 앱의 기본 구조', [
+    ['C05', 'AI API로 생성·요약·분류 기능 만들기', '문자 문안 생성·길이 검증, SNS 문구'],
+    ['C06', '데이터베이스에 저장하고 다시 찾기', 'NeoPost — 생성 결과 저장'],
+    ['C07', '백엔드 API 만들기', '공통 앱 서버 구현'],
+    ['C08', '화면과 백엔드 연결하기', '강의실 과제 제출 — 화면·서버·저장'],
+  ]],
+  ['3부 · 자료와 도구를 연결하는 AI', [
+    ['C09', '문서·이미지·음성을 AI 입력으로 준비하기', '북스캔·인터뷰 전사·Word 변환 중 택1'],
+    ['C10', '임베딩과 의미 검색 이해하기', '새 공통 실습'],
+    ['C11', '내 자료에 근거해 답하는 RAG 만들기', '교재 자료 기반 질의응답'],
+    ['C12', 'AI의 도구 호출 구현하기', '관제 자료 조회'],
+    ['C13', 'MCP로 외부 도구 연결하기', '기존 프로젝트 연결'],
+    ['C14', '간단한 AI 에이전트 만들기', '자기소개서 모의 오케스트레이션'],
+  ]],
+  ['4부 · 통합 프로젝트', [
+    ['C15', '나의 AI 업무 앱 완성하기', '문서·미디어·업무관리 중 택1'],
+  ]],
+];
+
+const buildTracks = [
+  ['01', '상용화 서비스 솔루션', '실사용 가능한 AI 서비스로 다듬어 배포·운영·수익화한다.'],
+  ['02', '게임 제작·상품화', '웹·모바일 게임을 만들어 배포하고 상품으로 연결한다.'],
+  ['03', '광고·홍보 영상 제작', 'AI로 광고 영상을 기획·제작해 캠페인에 활용한다.'],
+  ['04', '영어교육 플랫폼 · 캐릭터 적용', '캐릭터 기반 영어 학습 서비스를 설계·구축한다.'],
+  ['05', '3D 프린팅 캐릭터 굿즈', '캐릭터를 3D로 제작해 실물 굿즈로 제품화한다.'],
+  ['06', '수익화·운영·브랜드', '결제·배포·지식재산·브랜딩으로 사업화를 마무리한다.'],
+];
+
+function ccList(items) {
+  return `<ol class="cc-list">${items.map(([no, title, anchor]) => `<li><span class="cc-num">${no}</span><span class="cc-copy"><span class="cc-title">${title}</span><span class="cc-anchor">${anchor}</span></span></li>`).join('')}</ol>`;
+}
+
+function connectQrMaker() {
+  return `<section class="cc-tool make-student-gallery" aria-labelledby="cc-tool-title"><div class="section-heading"><h2 id="cc-tool-title">실습 도구 · QR 코드 만들기</h2><p>주소를 넣으면 QR 코드를 만들어 PNG로 저장할 수 있어요.</p></div><a class="make-student-card cc-tool-card" href="qr/index.html"><img src="connect/qr-maker-thumb.png" width="960" height="540" alt="QR 코드 만들기 도구 썸네일" loading="lazy"><div class="make-student-card-body"><div><h3>QR 코드 만들기</h3><p>주소 입력 → 복원 4단계 비교 → PNG 다운로드</p></div><span aria-hidden="true">↗</span></div></a></section>`;
+}
+
+function renderConnect() {
+  document.title = 'CONNECT · 1–15강 | AI BOOTCAMP';
+  const parts = connectParts.map(([name, items]) => `<div class="cc-part"><h3>${name}</h3>${ccList(items)}</div>`).join('');
+  app.innerHTML = `${ccStyle}<div class="breadcrumb"><a href="./">강의 소개</a><span>/</span>CHAPTER 02 · CONNECT</div><section class="course-hero"><div class="eyebrow">CHAPTER 02 · CONNECT</div><h1>AI와 데이터를 연결해<br>나의 업무 앱 만들기</h1><p class="intro">자료를 저장·검색하고 도구를 호출하는 작은 AI 앱을 만듭니다.<br>MAKE에서 익힌 감각을 실제 업무로 잇는 중급 과정입니다.</p><div class="course-meta"><span>전체 15강</span><span>강당 3시간 · 총 45시간</span><span>실습 중심</span></div><div class="big-word" aria-hidden="true">CONNECT</div></section>${connectQrMaker()}<section class="cc-section" aria-labelledby="cc-con-title"><div class="cc-heading"><div><div class="eyebrow">CONNECT · CURRICULUM</div><h2 id="cc-con-title">강의 목차 <span>전체 15강</span></h2></div><p>AI와 데이터를 연결해 나의 업무 앱을 만드는 중급 과정입니다.</p></div>${parts}<p class="cc-note">강의 영상과 과제 제출은 준비되는 대로 공개됩니다.</p></section>`;
+}
+
+function renderBuild() {
+  document.title = 'BUILD · 사업화 트랙 | AI BOOTCAMP';
+  app.innerHTML = `${ccStyle}<div class="breadcrumb"><a href="./">강의 소개</a><span>/</span>CHAPTER 03 · BUILD</div><section class="course-hero"><div class="eyebrow">CHAPTER 03 · BUILD</div><h1>배운 것을 사업으로<br>상용화·제품화하기</h1><p class="intro">서비스·게임·광고영상·영어교육 플랫폼·굿즈까지,<br>AI로 만든 결과물을 실제 사업으로 연결하는 심화 과정입니다.</p><div class="course-meta"><span>사업화 트랙</span><span>상용화 중심</span><span>프로젝트 실습</span></div><div class="big-word" aria-hidden="true">BUILD</div></section><section class="cc-section" aria-labelledby="cc-bld-title"><div class="cc-heading"><div><div class="eyebrow">BUILD · BUSINESS TRACKS</div><h2 id="cc-bld-title">사업화 트랙 <span>구성안</span></h2></div><p>상용화 가능한 서비스와 제품을 만드는 심화 과정입니다.</p></div>${ccList(buildTracks)}<p class="cc-note">트랙 구성은 초안이며, 세부 강의는 준비되는 대로 공개됩니다.</p></section>`;
+}
+
 function renderMake() {
   app.innerHTML = `${professorIntro()}${makeContents()}<section class="make-survey" aria-labelledby="make-survey-title"><div class="section-heading"><h2 id="make-survey-title">MAKE 기초설문</h2></div><ul class="make-survey-list"><li><a href="https://www.neopixkorea.com/AI/check/list/" target="_blank" rel="noopener noreferrer"><span>MAKE 기초설문</span><span class="make-survey-action">설문 바로가기 ↗</span></a></li></ul></section>${classroomQr()}<div class="breadcrumb"><a href="./">강의 소개</a><span>/</span>CHAPTER 01 · MAKE</div><section class="course-hero"><div class="eyebrow">CHAPTER 01 · MAKE</div><h1>AI로 직접 만들기</h1><p class="intro">작은 아이디어를 나만의 결과물로.<br>1강부터 15강까지, AI와 함께 만드는 과정을 차근차근 시작하세요.</p><div class="course-meta"><span>전체 15강</span><span>실습 중심 학습</span><span>강의 영상 15개</span></div><div class="big-word" aria-hidden="true">MAKE</div></section><section id="classroom-root" aria-label="실습 과제 제출"></section><section aria-labelledby="lessons-title"><details class="lessons-disclosure"><summary><h2 id="lessons-title">강의 목록 <span>전체 15강</span></h2><span class="lessons-toggle"><span class="when-closed">펼치기 ＋</span><span class="when-open">접기 −</span></span></summary><div class="lessons-content"><div class="toolbar"><span id="lesson-count">15 LESSONS</span><input class="search" type="search" placeholder="강의 검색 · 예: 1강" aria-label="MAKE 강의 검색"></div><div class="lesson-list" id="lesson-list"></div></div></details></section>${studentGallery()}`;
   bindClassroomQr();
@@ -120,6 +192,8 @@ function route() {
       if (id === `${key}-link`) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
+    if (key === 'connect') { renderConnect(); window.scrollTo(0, 0); return; }
+    if (key === 'build') { renderBuild(); window.scrollTo(0, 0); return; }
     app.innerHTML = `<div class="breadcrumb"><a href="./">강의 소개</a><span>/</span>${name}</div><section class="course-hero"><div class="eyebrow">CHAPTER ${key === 'connect' ? '02' : '03'} · ${name}</div><h1>${title}</h1><p class="intro">${name} 강의실입니다. 강의는 준비가 완료되는 대로 공개됩니다.</p></section><div class="empty"><h2>강의 공개 준비 중</h2><p>강의 목록과 학습 자료를 준비하고 있습니다.</p><a class="back-to-lessons" href="./">강의 소개로 돌아가기 ↗</a></div>`;
     window.scrollTo(0, 0);
     return;
