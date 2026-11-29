@@ -22,7 +22,7 @@ const lessons = [
 }));
 
 function renderHome() {
-  app.innerHTML = `<section class="hero"><div><div class="eyebrow">AI BOOTCAMP · ONLINE CLASSROOM</div><h1>생각을 현실로 만드는<br>인공지능 <em>부트캠프.</em></h1><p class="intro">AI와 함께 만들고, 연결하고, 완성하세요.<br>세 개의 챕터를 따라 나만의 가능성을 넓혀가는 실습 중심 강의입니다.</p></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="orbit second"></div><div class="art-core">AI</div><span class="art-tag tag-one">YOUR IDEAS, REALIZED ↗</span><span class="art-tag tag-two">✳ LEARN BY MAKING</span></div></section><section aria-labelledby="chapters-title"><div class="section-heading"><h2 id="chapters-title">우리의 학습 여정</h2><p>세 단계로 시작하는 AI 활용</p></div><div class="chapter-grid"><a class="chapter" href="make/index.html"><div class="chapter-visual"><span class="chapter-number">CHAPTER 01</span><span class="chapter-icon" aria-hidden="true">✳</span><strong>MAKE</strong></div><div class="chapter-body"><h3>AI로 직접 만들기</h3><p>아이디어를 표현하고 결과물을 만드는 첫걸음.<br>AI를 활용하는 즐거움을 실습으로 경험합니다.</p><div class="chapter-bottom"><span>전체 15강</span><span>강의 목록 보기 ↗</span></div></div></a><a class="chapter" href="connect/index.html"><div class="chapter-visual connect"><span class="chapter-number">CHAPTER 02</span><span class="chapter-icon" aria-hidden="true">⌘</span><strong>CONNECT</strong></div><div class="chapter-body"><h3>도구와 아이디어 연결하기</h3><p>AI·데이터·도구를 연결해<br>나의 업무 앱을 만듭니다.</p><div class="chapter-bottom"><span>전체 15강</span><span>강의 목록 보기 ↗</span></div></div></a><a class="chapter" href="build/index.html"><div class="chapter-visual build"><span class="chapter-number">CHAPTER 03</span><span class="chapter-icon" aria-hidden="true">▧</span><strong>BUILD</strong></div><div class="chapter-body"><h3>배운 것을 사업으로</h3><p>서비스·게임·영상·교육·굿즈까지<br>AI 결과물을 사업으로 연결합니다.</p><div class="chapter-bottom"><span>사업화 트랙</span><span>트랙 보기 ↗</span></div></div></a></div><aside class="note"><strong>수강 안내 ↗</strong><span>MAKE 챕터에서 1강부터 15강까지 강의 목록을 확인하세요. 각 강의실에서 강의 영상을 시청할 수 있습니다.</span></aside></section>`;
+  app.innerHTML = `<section class="hero"><div><div class="eyebrow">AI BOOTCAMP · ONLINE CLASSROOM</div><h1>생각을 현실로 만드는<br>인공지능 <em>부트캠프.</em></h1><p class="intro">AI와 함께 만들고, 연결하고, 완성하세요.<br>세 개의 챕터를 따라 나만의 가능성을 넓혀가는 실습 중심 강의입니다.</p></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="orbit second"></div><div class="art-core">AI</div><span class="art-tag tag-one">YOUR IDEAS, REALIZED ↗</span><span class="art-tag tag-two">✳ LEARN BY MAKING</span></div></section><section aria-labelledby="chapters-title"><div class="section-heading"><h2 id="chapters-title">우리의 학습 여정</h2><p>세 단계로 시작하는 AI 활용</p></div><div class="chapter-grid"><a class="chapter" href="make/index.html"><div class="chapter-visual"><span class="chapter-number">CHAPTER 01</span><span class="chapter-icon" aria-hidden="true">✳</span><strong>MAKE</strong></div><div class="chapter-body"><h3>AI로 직접 만들기</h3><p>아이디어를 표현하고 결과물을 만드는 첫걸음.<br>AI를 활용하는 즐거움을 실습으로 경험합니다.</p><div class="chapter-bottom"><span>전체 15강</span><span>강의 목록 보기 ↗</span></div></div></a><a class="chapter" href="connect/index.html"><div class="chapter-visual connect"><span class="chapter-number">CHAPTER 02</span><span class="chapter-icon" aria-hidden="true">⌘</span><strong>CONNECT</strong></div><div class="chapter-body"><h3>도구와 아이디어 연결하기</h3><p>AI·데이터·도구를 연결해<br>나의 업무 앱을 만듭니다.</p><div class="chapter-bottom"><span>전체 15강</span><span>강의 목록 보기 ↗</span></div></div></a><a class="chapter" href="build/index.html"><div class="chapter-visual build"><span class="chapter-number">CHAPTER 03</span><span class="chapter-icon" aria-hidden="true">▧</span><strong>BUILD</strong></div><div class="chapter-body"><h3>배운 것을 사업으로</h3><p>서비스·게임·영상·교육·굿즈까지<br>AI 결과물을 사업으로 연결합니다.</p><div class="chapter-bottom"><span>사업 아이템 15</span><span>전체 보기 ↗</span></div></div></a></div><aside class="note"><strong>수강 안내 ↗</strong><span>MAKE 챕터에서 1강부터 15강까지 강의 목록을 확인하세요. 각 강의실에서 강의 영상을 시청할 수 있습니다.</span></aside></section>`;
 }
 
 function classroomQr() {
@@ -146,13 +146,28 @@ const connectParts = [
   ]],
 ];
 
-const buildTracks = [
-  ['01', '상용화 서비스 솔루션', '실사용 가능한 AI 서비스로 다듬어 배포·운영·수익화한다.'],
-  ['02', '게임 제작·상품화', '웹·모바일 게임을 만들어 배포하고 상품으로 연결한다.'],
-  ['03', '광고·홍보 영상 제작', 'AI로 광고 영상을 기획·제작해 캠페인에 활용한다.'],
-  ['04', '영어교육 플랫폼 · 캐릭터 적용', '캐릭터 기반 영어 학습 서비스를 설계·구축한다.'],
-  ['05', '3D 프린팅 캐릭터 굿즈', '캐릭터를 3D로 제작해 실물 굿즈로 제품화한다.'],
-  ['06', '수익화·운영·브랜드', '결제·배포·지식재산·브랜딩으로 사업화를 마무리한다.'],
+const buildParts = [
+  ['AI 실무·콘텐츠', [
+    ['01', 'AI 캐릭터 영어회화 앱', '캐릭터와 따라 말하기 · 구독형 학습'],
+    ['02', '브라우저 3D 교육 게임', '토익·비즈니스 영어 · 유니티 웹게임'],
+    ['03', 'AI 아바타 강의영상 제작', '사진 한 장으로 강사 아바타 영상'],
+    ['04', 'AI 보이스 클론 오디오북·나레이션', '내 목소리로 성우·오디오북'],
+    ['05', 'AI 아나운서 뉴스 스튜디오', 'KVBS·남강TV 방식 영상뉴스 제작'],
+    ['06', 'AI 전자책 자동 출판', 'AI 집필+조판 · 북앤픽스 출간'],
+    ['07', '전문직 마케팅 자동화 키트', '변호사·병원 홈페이지+SNS+콘텐츠'],
+    ['08', '캐릭터 3D 프린팅 굿즈 스토어', '피규어·키링 제작·판매'],
+  ]],
+  ['영상 제작', [
+    ['09', '광고영상 제작', 'AI 숏폼 광고 기획·제작'],
+    ['10', '상업영화 제작', 'AI 활용 영화 기획·제작'],
+  ]],
+  ['메타버스', [
+    ['11', '메타버스 전시·홍보관', '브랜드·제품 3D 전시 공간'],
+    ['12', '메타버스 역사·문화 체험관', '한국문화·세계사 체험 공간'],
+    ['13', '메타버스 둘레길 걷기', '3D 산책·여가 공간'],
+    ['14', '메타버스 여행사', '3D 여행지 체험·예약'],
+    ['15', '메타버스 쇼핑몰', '3D 가상 매장·커머스'],
+  ]],
 ];
 
 function ccList(items) {
@@ -170,8 +185,9 @@ function renderConnect() {
 }
 
 function renderBuild() {
-  document.title = 'BUILD · 사업화 트랙 | AI BOOTCAMP';
-  app.innerHTML = `${ccStyle}<div class="breadcrumb"><a href="./">강의 소개</a><span>/</span>CHAPTER 03 · BUILD</div><section class="course-hero"><div class="eyebrow">CHAPTER 03 · BUILD</div><h1>배운 것을 사업으로<br>상용화·제품화하기</h1><p class="intro">서비스·게임·광고영상·영어교육 플랫폼·굿즈까지,<br>AI로 만든 결과물을 실제 사업으로 연결하는 심화 과정입니다.</p><div class="course-meta"><span>사업화 트랙</span><span>상용화 중심</span><span>프로젝트 실습</span></div><div class="big-word" aria-hidden="true">BUILD</div></section><section class="cc-section" aria-labelledby="cc-bld-title"><div class="cc-heading"><div><div class="eyebrow">BUILD · BUSINESS TRACKS</div><h2 id="cc-bld-title">사업화 트랙 <span>구성안</span></h2></div><p>상용화 가능한 서비스와 제품을 만드는 심화 과정입니다.</p></div>${ccList(buildTracks)}<p class="cc-note">트랙 구성은 초안이며, 세부 강의는 준비되는 대로 공개됩니다.</p></section>`;
+  document.title = 'BUILD · 사업 아이템 15 | AI BOOTCAMP';
+  const parts = buildParts.map(([name, items]) => `<div class="cc-part"><h3>${name}</h3>${ccList(items)}</div>`).join('');
+  app.innerHTML = `${ccStyle}<div class="breadcrumb"><a href="./">강의 소개</a><span>/</span>CHAPTER 03 · BUILD</div><section class="course-hero"><div class="eyebrow">CHAPTER 03 · BUILD</div><h1>배운 것을 사업으로<br>직접 만들어 시연하기</h1><p class="intro">AI로 만든 결과물을 실제 사업으로.<br>직접 제작해 시연하는 15개 사업 아이템을 준비합니다.</p><div class="course-meta"><span>사업 아이템 15</span><span>직접 제작·시연</span><span>상용화 중심</span></div><div class="big-word" aria-hidden="true">BUILD</div></section><section class="cc-section" aria-labelledby="cc-bld-title"><div class="cc-heading"><div><div class="eyebrow">BUILD · 15 BUSINESS ITEMS</div><h2 id="cc-bld-title">사업 아이템 <span>전체 15</span></h2></div><p>직접 만들어 시연하는 15개 사업 아이템입니다.</p></div>${parts}<p class="cc-note">각 아이템은 직접 제작해 시연 가능한 형태로 준비됩니다. 세부 내용은 준비되는 대로 공개됩니다.</p></section>`;
 }
 
 function renderMake() {
