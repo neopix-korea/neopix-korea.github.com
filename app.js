@@ -96,7 +96,7 @@ function studentGallery() {
 }
 
 const ccStyle = `<style>
-.cc-tool{margin:0 0 36px}.cc-tool .section-heading{margin-bottom:16px}.cc-tool-card{max-width:620px}
+.lesson-thumbnail[src^="connect/"]{background:#111!important}.cc-tool{margin:36px 0}.cc-tool .section-heading{margin-bottom:16px}.cc-tool-card{max-width:620px}
 .cc-section{margin:0 0 40px;padding:30px;background:#fff;border:1px solid var(--line);border-radius:16px}
 .cc-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:8px}
 .cc-heading h2{margin:10px 0 0;font-size:24px;line-height:1.4}
@@ -121,28 +121,28 @@ const ccStyle = `<style>
 </style>`;
 
 const connectParts = [
-  ['1부 · 연결의 기초', [
-    ['C01', 'AI 앱의 구조와 개발 환경 이해하기', '문자 업무실·집필실 — 앱 구조 비교'],
-    ['C02', 'Python으로 반복 작업 자동화하기', 'WebP 일괄 변환기'],
-    ['C03', '웹과 API의 작동 원리 이해하기', 'Steam 리뷰 수집·색인 조회'],
-    ['C04', 'JSON·CSV로 데이터를 주고받기', '바이브코딩 도서관 — JSON 내보내기'],
+  ['1부 · 진짜 앱으로 만들기', [
+    ['C01', '에이전틱 AI와 함께 일하기', 'VS Code·Codex·안티그래비티 — 맡기고, 확인하고, 되돌리기'],
+    ['C02', '저비용 문자 발송 프로그램 만들기', '화면·서버·데이터·AI를 하나로 — 문안 생성·검증·시험 발송'],
+    ['C03', '로그인과 개인정보 지키기', '회원별 화면과 권한 — 고객 연락처 보호'],
+    ['C04', '픽스올 — AI로 SNS 문구 만들고 발행 준비하기', '페이스북·인스타그램·스레드 매체별 문구'],
+    ['C05', '나만의 텔레프롬프터 앱 만들기', '카메라를 보며 원고 읽기 — 자동 스크롤·촬영·영상 저장'],
   ]],
-  ['2부 · AI 앱의 기본 구조', [
-    ['C05', 'AI API로 생성·요약·분류 기능 만들기', '문자 문안 생성·길이 검증, SNS 문구'],
-    ['C06', '데이터베이스에 저장하고 다시 찾기', 'NeoPost — 생성 결과 저장'],
-    ['C07', '백엔드 API 만들기', '공통 앱 서버 구현'],
-    ['C08', '화면과 백엔드 연결하기', '강의실 과제 제출 — 화면·서버·저장'],
+  ['2부 · 영상으로 모두 연결하기', [
+    ['C06', '주제곡에 맞춰 영상을 잇다', 'Suno 주제곡 + Python으로 만든 XML·자막 + MCP 편집'],
+    ['C07', '학습 영상을 학생에게 잇다', 'Flow 학습 영상 → 유튜브 → 교수용 홈페이지 → QR코드 → 메타버스'],
+    ['C08', 'Flow로 손쉽게 수업 영상 만들기', '선생님이 직접 만드는 1분 수업 영상'],
   ]],
-  ['3부 · 자료와 도구를 연결하는 AI', [
-    ['C09', '문서·이미지·음성을 AI 입력으로 준비하기', '북스캔·인터뷰 전사·Word 변환 중 택1'],
-    ['C10', '임베딩과 의미 검색 이해하기', '새 공통 실습'],
-    ['C11', '내 자료에 근거해 답하는 RAG 만들기', '교재 자료 기반 질의응답'],
-    ['C12', 'AI의 도구 호출 구현하기', '관제 자료 조회'],
-    ['C13', 'MCP로 외부 도구 연결하기', '기존 프로젝트 연결'],
-    ['C14', '간단한 AI 에이전트 만들기', '자기소개서 모의 오케스트레이션'],
+  ['3부 · AI에게 일 맡기기', [
+    ['C09', '힉스필드·유니티·블렌더를 AI로 지휘하기', 'MCP와 에이전트로 만드는 자동차 광고'],
+    ['C10', '내 자료로 답하는 AI 만들기 — RAG', '출처를 보여주는 챗봇'],
   ]],
-  ['4부 · 통합 프로젝트', [
-    ['C15', '나의 AI 업무 앱 완성하기', '문서·미디어·업무관리 중 택1'],
+  ['4부 · 바로 쓰는 연결 기술', [
+    ['C11', 'API로 외부 데이터 가져오기', '데이터 수집표 — JSON·CSV'],
+    ['C12', '문서·이미지·음성을 자료로 바꾸기', '나의 자료 모음'],
+    ['C13', 'Python 자동화와 바로 쓰는 연결 도구', '파일 일괄 변환기 + QR코드·키워드 분석·워드 클라우드·MP3 변환'],
+    ['C14', '데이터베이스에 저장하고 다시 찾기', '문자·SNS 문안과 이력 보관함'],
+    ['C15', '둘이 겨루는 오목 게임을 인터넷에 공개하기', '실시간 대전 게임 — 서버·턴 관리·배포'],
   ]],
 ];
 
@@ -175,13 +175,46 @@ function ccList(items) {
 }
 
 function connectQrMaker() {
-  return `<section class="cc-tool make-student-gallery" aria-labelledby="cc-tool-title"><div class="section-heading"><h2 id="cc-tool-title">실습 도구</h2><p>중급 과정에서 바로 써 보는 마케팅·실무 도구입니다.</p></div><a class="make-student-card cc-tool-card" href="qr/index.html"><img src="connect/qr-maker-thumb.png" width="960" height="540" alt="QR 코드 만들기 도구 썸네일" loading="lazy"><div class="make-student-card-body"><div><h3>QR 코드 만들기</h3><p>주소 입력 → 복원 4단계 비교 → PNG 다운로드 · 관련 강 C03</p></div><span aria-hidden="true">↗</span></div></a><div class="cc-tools-grid"><a class="cc-toolcard" href="group-maker/index.html"><h4>랜덤 조 편성기</h4><p>명단을 넣으면 인원을 고르게 나눠 조 편성</p><span class="tag">수업 · MT · 모임</span></a><a class="cc-toolcard" href="ogg-mp3/index.html"><h4>Ogg → MP3 변환기</h4><p>Ogg 음원을 MP3로 변환·저장</p><span class="tag">관련 강 · C02</span></a><a class="cc-toolcard" href="keyword/index.html"><h4>키워드 분석 도구</h4><p>글에서 핵심어·빈도 추출</p><span class="tag">관련 강 · C05</span></a><a class="cc-toolcard" href="wordcloud/index.html"><h4>워드 클라우드 생성기</h4><p>자주 나온 낱말을 그림으로</p><span class="tag">관련 강 · C05</span></a></div></section>`;
+  return `<section class="cc-tool make-student-gallery" aria-labelledby="cc-tool-title"><div class="section-heading"><h2 id="cc-tool-title">실습 도구</h2><p>중급 과정에서 바로 써 보는 마케팅·실무 도구입니다.</p></div><a class="make-student-card cc-tool-card" href="qr/index.html"><img src="connect/qr-maker-thumb.png" width="960" height="540" alt="QR 코드 만들기 도구 썸네일" loading="lazy"><div class="make-student-card-body"><div><h3>QR 코드 만들기</h3><p>주소 입력 → 복원 4단계 비교 → PNG 다운로드 · 관련 강 C07·C13</p></div><span aria-hidden="true">↗</span></div></a><div class="cc-tools-grid"><a class="cc-toolcard" href="group-maker/index.html"><h4>랜덤 조 편성기</h4><p>명단을 넣으면 인원을 고르게 나눠 조 편성</p><span class="tag">관련 강 · C01 · 수업·MT·모임</span></a><a class="cc-toolcard" href="ogg-mp3/index.html"><h4>Ogg → MP3 변환기</h4><p>Ogg 음원을 MP3로 변환·저장</p><span class="tag">관련 강 · C13</span></a><a class="cc-toolcard" href="keyword/index.html"><h4>키워드 분석 도구</h4><p>글에서 핵심어·빈도 추출</p><span class="tag">관련 강 · C13</span></a><a class="cc-toolcard" href="wordcloud/index.html"><h4>워드 클라우드 생성기</h4><p>자주 나온 낱말을 그림으로</p><span class="tag">관련 강 · C13</span></a></div></section>`;
+}
+
+const connectLessons = connectParts.flatMap(([part, items]) => items.map(([, topic, practice]) => ({ part, topic, practice })))
+  .map((lesson, index) => ({ ...lesson, number: index + 1, code: String(index + 1).padStart(2, '0'), title: `커넥트 ${index + 1}강` }));
+
+// 강별로 바로 써 보는 실습 도구. 공개된 도구만 넣는다.
+const connectLessonTools = { 1: ['group-maker/index.html', '랜덤 조 편성기', '1강에서 만드는 첫 프로그램을 직접 써 보세요.'] };
+
+function connectContents() {
+  return `<section class="make-contents" aria-labelledby="connect-contents-title"><div class="make-contents-heading"><div><div class="eyebrow">CONNECT · CURRICULUM</div><h2 id="connect-contents-title">강의 목차 <span>전체 15강</span></h2></div><p>제목을 누르면 해당 강의로 이동합니다.</p></div><ol class="make-contents-list">${connectLessons.map(lesson => `<li><a href="connect/${lesson.code}/"><span class="make-contents-number">${lesson.code}</span><span>${lesson.topic}</span></a></li>`).join('')}</ol></section>`;
+}
+
+function connectQr() {
+  return classroomQr().replaceAll('MAKE', 'CONNECT').replaceAll('make/', 'connect/');
+}
+
+function connectSubmission() {
+  return `<section id="classroom-root" aria-labelledby="connect-work-title"><div class="work-heading"><div><div class="eyebrow">CONNECT · PRACTICE STUDIO</div><h2 id="connect-work-title">실습 과제와 작품 제출</h2><p>만든 프로그램과 영상을 제출하고 함께 살펴보세요.</p></div></div><div class="work-status">과제 제출은 준비 중입니다. 준비되는 대로 이곳에서 안내합니다.</div></section>`;
 }
 
 function renderConnect() {
   document.title = 'CONNECT · 1–15강 | AI BOOTCAMP';
-  const parts = connectParts.map(([name, items]) => `<div class="cc-part"><h3>${name}</h3>${ccList(items)}</div>`).join('');
-  app.innerHTML = `${ccStyle}<div class="breadcrumb"><a href="./">강의 소개</a><span>/</span>CHAPTER 02 · CONNECT</div><section class="course-hero"><div class="eyebrow">CHAPTER 02 · CONNECT</div><h1>AI와 데이터를 연결해<br>나의 업무 앱 만들기</h1><p class="intro">자료를 저장·검색하고 도구를 호출하는 작은 AI 앱을 만듭니다.<br>MAKE에서 익힌 감각을 실제 업무로 잇는 중급 과정입니다.</p><div class="course-meta"><span>전체 15강</span><span>강당 3시간 · 총 45시간</span><span>실습 중심</span></div><div class="big-word" aria-hidden="true">CONNECT</div></section>${connectQrMaker()}<section class="cc-section" aria-labelledby="cc-con-title"><div class="cc-heading"><div><div class="eyebrow">CONNECT · CURRICULUM</div><h2 id="cc-con-title">강의 목차 <span>전체 15강</span></h2></div><p>AI와 데이터를 연결해 나의 업무 앱을 만드는 중급 과정입니다.</p></div>${parts}<p class="cc-note">강의 영상과 과제 제출은 준비되는 대로 공개됩니다.</p></section>`;
+  app.innerHTML = `${ccStyle}${professorIntro()}${connectContents()}${connectQr()}<div class="breadcrumb"><a href="./">강의 소개</a><span>/</span>CHAPTER 02 · CONNECT</div><section class="course-hero"><div class="eyebrow">CHAPTER 02 · CONNECT</div><h1>도구와 아이디어 연결하기</h1><p class="intro">AI·데이터·도구를 연결해 나의 업무 앱으로.<br>1강부터 15강까지, MAKE에서 익힌 감각을 실제 업무로 이어 가세요.</p><div class="course-meta"><span>전체 15강</span><span>강당 3시간 · 총 45시간</span><span>실습 중심 학습</span></div><div class="big-word" aria-hidden="true">CONNECT</div></section>${connectSubmission()}<section aria-labelledby="lessons-title"><details class="lessons-disclosure"><summary><h2 id="lessons-title">강의 목록 <span>전체 15강</span></h2><span class="lessons-toggle"><span class="when-closed">펼치기 ＋</span><span class="when-open">접기 −</span></span></summary><div class="lessons-content"><div class="toolbar"><span id="lesson-count">15 LESSONS</span><input class="search" type="search" placeholder="강의 검색 · 예: 1강" aria-label="CONNECT 강의 검색"></div><div class="lesson-list" id="lesson-list"></div></div></details></section>${connectQrMaker()}`;
+  bindClassroomQr();
+  renderConnectLessons('');
+  app.querySelector('.search').addEventListener('input', event => renderConnectLessons(event.target.value));
+}
+
+function renderConnectLessons(query) {
+  const filtered = connectLessons.filter(lesson => `${lesson.title} ${lesson.topic} ${lesson.practice} ${lesson.part}`.toLowerCase().includes(query.trim().toLowerCase()));
+  document.querySelector('#lesson-count').textContent = `${filtered.length} LESSONS`;
+  document.querySelector('#lesson-list').innerHTML = filtered.length ? filtered.map(lesson => `<a class="lesson" href="connect/${lesson.code}/"><img class="thumbnail lesson-thumbnail" src="connect/thumbnails/${lesson.code}.svg" width="960" height="540" alt="CONNECT ${lesson.number}강 썸네일" loading="lazy"><div class="lesson-copy"><small>LESSON ${lesson.code}</small><h3>${lesson.title}</h3><p>${lesson.practice}</p><p class="lesson-topic">제${lesson.number}강 - ${lesson.topic}</p></div><span class="lesson-status">강의실 입장 ↗</span></a>`).join('') : '<p class="empty">검색한 강의가 없습니다. 다른 검색어를 입력해 주세요.</p>';
+}
+
+function renderConnectLesson(lesson) {
+  const neighbor = (value, label) => `<a class="lesson-nav-link" href="connect/${String(value).padStart(2, '0')}/">${label} · ${value}강</a>`;
+  const tool = connectLessonTools[lesson.number];
+  const toolCard = tool ? `<div class="cc-tools-grid" style="grid-template-columns:1fr"><a class="cc-toolcard" href="${tool[0]}"><h4>${tool[1]} ↗</h4><p>${tool[2]}</p></a></div>` : '';
+  app.innerHTML = `${ccStyle}<div class="breadcrumb"><a href="./">강의 소개</a><span>/</span><a href="connect/index.html">CONNECT</a><span>/</span>${lesson.number}강</div><section class="course-hero"><div class="eyebrow">CHAPTER 02 · LESSON ${lesson.code}</div><h1>${lesson.title}</h1><p class="intro">${lesson.topic}</p></section><section class="lesson-room" aria-label="${lesson.title} 강의실"><div><img class="lesson-cover" src="connect/thumbnails/${lesson.code}.svg" alt="CONNECT ${lesson.number}강 썸네일" width="960" height="540">${toolCard}</div><aside class="lesson-info"><span class="pill">CONNECT · ${lesson.code} / 15</span><h2>이번 강의 안내</h2><p>${lesson.part}</p><p class="lesson-info-topic">${lesson.topic}</p><p>${lesson.practice}</p><p>강의 영상은 준비되는 대로 이 페이지에 공개됩니다.</p><hr><h2>과제 안내</h2><p>과제 내용과 제출 방법은 추후 안내합니다.</p><a class="back-to-lessons" href="connect/index.html">전체 15강 목록 보기 ↗</a></aside></section><nav class="lesson-navigation" aria-label="강의 이동">${lesson.number > 1 ? neighbor(lesson.number - 1, '← 이전 강의') : '<span></span>'}<a href="connect/index.html">강의 목록</a>${lesson.number < 15 ? neighbor(lesson.number + 1, '다음 강의 →') : '<span></span>'}</nav>`;
 }
 
 function renderBuild() {
@@ -218,6 +251,16 @@ function route() {
     if (key === 'connect') { renderConnect(); window.scrollTo(0, 0); return; }
     if (key === 'build') { renderBuild(); window.scrollTo(0, 0); return; }
     app.innerHTML = `<div class="breadcrumb"><a href="./">강의 소개</a><span>/</span>${name}</div><section class="course-hero"><div class="eyebrow">CHAPTER ${key === 'connect' ? '02' : '03'} · ${name}</div><h1>${title}</h1><p class="intro">${name} 강의실입니다. 강의는 준비가 완료되는 대로 공개됩니다.</p></section><div class="empty"><h2>강의 공개 준비 중</h2><p>강의 목록과 학습 자료를 준비하고 있습니다.</p><a class="back-to-lessons" href="./">강의 소개로 돌아가기 ↗</a></div>`;
+    window.scrollTo(0, 0);
+    return;
+  }
+  const connectMatch = location.pathname.match(/\/connect\/(\d{2})\/(?:index\.html)?$/);
+  const connectLesson = connectMatch && connectLessons[Number(connectMatch[1]) - 1];
+  if (connectLesson) {
+    document.title = `${connectLesson.title} | AI BOOTCAMP`;
+    document.getElementById('home-link').removeAttribute('aria-current');
+    document.getElementById('connect-link').setAttribute('aria-current', 'page');
+    renderConnectLesson(connectLesson);
     window.scrollTo(0, 0);
     return;
   }
