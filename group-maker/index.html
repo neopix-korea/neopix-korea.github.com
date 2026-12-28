@@ -39,6 +39,35 @@ ul{list-style:none;padding:10px 0 0;font-size:20px;line-height:1.85;overflow-wra
 footer{margin-top:16px}
 #reset{background:transparent;border:0;flex:none;color:#405679}
 @media(max-width:560px){footer.row{flex-direction:column-reverse;gap:4px;text-align:center}header{align-items:flex-start}main{margin:24px auto}.step button{width:40px}input{width:62px}}
+.paper{display:none}
+#results .row{flex-wrap:wrap}
+#actions{display:flex;gap:8px;flex-wrap:wrap}
+dialog{margin:auto;width:min(350px,92vw);border:0;border-radius:18px;padding:22px;color:inherit}
+dialog::backdrop{background:#12244366}
+dialog button{width:100%;margin-top:12px}
+#share{background:#2355da;color:white}
+#cancel{border:0;color:#546683}
+@media print{dialog{display:none!important}}
+@page{size:A4 portrait;margin:12mm}
+@media print{
+ body,main{margin:0;width:auto;background:white;color:black;font-size:11pt}
+ header,section,footer.row,#results>.row,button{display:none}
+ #results{margin:0}
+ .paper{display:flex;align-items:baseline;gap:6mm}
+ .paper h2{font-size:21pt;margin-right:auto}
+ .write{margin:2mm 0 5mm}
+ .write::after,article::before,article::after{border-bottom:1px solid black}
+ .write::after{content:"";flex:1}
+ #cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm;margin:0}
+ article{break-inside:avoid;display:flex;flex-direction:column;border:1pt solid black;border-radius:0;box-shadow:none;padding:2mm 4mm 3mm}
+ h3{font-size:13pt;color:black;border-color:black;padding-bottom:1mm}
+ h3 span{background:none;color:black;font-size:10pt;padding:0}
+ ul{list-style:decimal;padding:1mm 0 1mm 8mm;font-size:11pt;line-height:5mm;flex:1}
+ article::before,article::after{order:1;font-size:10pt;line-height:7mm}
+ article::before{content:"조장"}
+ article::after{content:"메모"}
+ body>small{font-size:8pt!important;color:black!important;margin-top:4mm}
+}
 </style>
 <main>
  <header>
@@ -60,10 +89,19 @@ footer{margin-top:16px}
   <button id="make">무작위 조 편성하기</button>
  </section>
  <div id="results" hidden>
-  <div class="row"><h2 id="summary" aria-live="polite"></h2><button id="again">다시 섞기</button></div>
+  <div class="row"><h2 id="summary" aria-live="polite"></h2><div id="actions"><button id="again">다시 섞기</button><button id="export" aria-haspopup="dialog">내보내기</button></div></div>
+  <dialog id="options" aria-labelledby="exportTitle">
+   <h2 id="exportTitle">조 편성표 내보내기</h2>
+   <button id="share">카톡·텔레그램으로 보내기</button>
+   <button id="save">이미지 저장</button>
+   <button id="print">인쇄·PDF 저장</button>
+   <button id="cancel">취소</button>
+  </dialog>
+  <div class="paper"><h2>조 편성표</h2><time id="date"></time><strong id="stats"></strong></div>
+  <div class="paper write">수업·행사명</div>
   <div id="cards"></div>
  </div>
- <footer class="row"><div>명단은 이 화면에서만 사용하며 전송하거나 저장하지 않습니다.</div><button id="reset">전체 초기화</button></footer>
+ <footer class="row"><div>명단은 기기에서만 처리하고 사용자가 선택할 때만 내보냅니다.</div><button id="reset">전체 초기화</button></footer>
 </main>
 <small style="display:block;text-align:center;padding-bottom:6px;white-space:nowrap;font-size:17px;font-weight:600;color:#546683;pointer-events:none">Programmed by 이현구 with AI</small>
 <script>
@@ -113,6 +151,7 @@ function make(){
     group.forEach(name => add(list,'li',name));
   });
   get('summary').textContent = '편성 결과 · '+k+'개 조';
+  get('stats').textContent = '총 '+names.length+'명 · '+k+'개 조';
   get('results').hidden = false;
   get('results').scrollIntoView({block:'nearest'});
 }
@@ -129,6 +168,121 @@ for(const [id,delta] of [['minus',-1],['plus',1]]){
   };
 }
 get('make').onclick = get('again').onclick = make;
+const options = get('options');
+get('export').onclick = () => options.showModal();
+get('cancel').onclick = () => options.close();
+get('print').onclick = () => { options.close(); window.print(); };
+
+function rosterPNG(){
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const font = '32px system-ui, sans-serif';
+  ctx.font = font;
+  const segmenter = Intl.Segmenter && new Intl.Segmenter('ko',{granularity:'grapheme'});
+  function wrap(name,width){
+    const lines = [];
+    let line = '';
+    for(const part of segmenter ? segmenter.segment(name) : name){
+      const ch = part.segment ?? part;
+      if(line && ctx.measureText(line+ch).width > width){
+        lines.push(line);
+        line = '';
+      }
+      line += ch;
+    }
+    lines.push(line);
+    return lines;
+  }
+  const cards = [...get('cards').children];
+  const columns = Math.min(2,cards.length);
+  const w = columns === 1 ? 1000 : 488;
+  const rows = [];
+  let y = 184;
+  for(let i=0;i<cards.length;i+=columns){
+    const row = cards.slice(i,i+columns).map(card => {
+      const names = [...card.querySelectorAll('li')];
+      const indent = Math.ceil(ctx.measureText(names.length+'.').width)+18;
+      const lines = names.map(li => wrap(li.textContent,w-56-indent));
+      return {indent,lines,height:104+lines.reduce((sum,l)=>sum+l.length*50+10,0)};
+    });
+    const height = Math.max(...row.map(c=>c.height));
+    rows.push({row,y,height});
+    y += height+24;
+  }
+  const height = y+78;
+  const scale = Math.min(1,8192/height,Math.sqrt(12000000/(1080*height)));
+  canvas.width = Math.ceil(1080*scale);
+  canvas.height = Math.ceil(height*scale);
+  ctx.scale(scale,scale);
+  ctx.fillStyle = '#eef3fc';
+  ctx.fillRect(0,0,1080,height);
+  function label(text,x,baseline,style,color,align='left'){
+    ctx.font = style;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.fillText(text,x,baseline);
+  }
+  const ink = '#172b50', blue = '#2355da', muted = '#506482';
+  label('조 편성표',40,86,'bold 56px system-ui',ink);
+  label(new Date().toLocaleDateString('ko-KR',{dateStyle:'long'}),1040,84,'28px system-ui',muted,'right');
+  label(get('stats').textContent,40,142,font,blue);
+  rows.forEach(({row,y,height},r) => row.forEach(({lines,indent},c) => {
+    const x = 40+c*(w+24);
+    ctx.fillStyle = 'white';
+    ctx.fillRect(x,y,w,height);
+    ctx.fillStyle = blue;
+    ctx.fillRect(x,y,w,6);
+    label((r*columns+c+1)+'조',x+28,y+58,'bold 36px system-ui',blue);
+    label(lines.length+'명',x+w-28,y+56,'27px system-ui',muted,'right');
+    let top = y+118;
+    lines.forEach((parts,i) => {
+      label((i+1)+'.',x+28,top,font,muted);
+      for(const line of parts){
+        label(line,x+28+indent,top,font,ink);
+        top += 50;
+      }
+      top += 10;
+    });
+  }));
+  label(document.querySelector('body>small').textContent,540,y+36,'25px system-ui',muted,'center');
+  // 공유 창을 여는 동안 사용자 클릭 권한이 유지되도록 동기 변환한다.
+  const data = canvas.toDataURL('image/png').split(',')[1];
+  if(!data) throw new Error('PNG 변환 실패');
+  return new Blob([Uint8Array.from(atob(data),ch=>ch.charCodeAt(0))],{type:'image/png'});
+}
+async function exportImage(share){
+  options.close();
+  try{
+    const png = rosterPNG();
+    const filename = '조 편성표.png';
+    if(share && navigator.share && navigator.canShare){
+      try{
+        const payload = {files:[new File([png],filename,{type:png.type})]};
+        if(navigator.canShare(payload)){
+          await navigator.share(payload);
+          return;
+        }
+      }catch(error){
+        if(error.name === 'AbortError') return;
+      }
+    }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(png);
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    if(share) alert('공유 창을 열 수 없어 조 편성표를 PNG 파일로 저장하도록 요청했습니다. 다운로드 목록을 확인해 주세요.');
+  }catch{
+    alert('이미지를 만들거나 저장하지 못했습니다. 인쇄·PDF 저장을 이용해 주세요.');
+  }
+}
+get('share').onclick = () => exportImage(true);
+get('save').onclick = () => exportImage(false);
+window.addEventListener('beforeprint',() => {
+  get('date').textContent = new Date().toLocaleDateString('ko-KR',{dateStyle:'long'});
+});
 get('reset').onclick = () => { reset(); roster.focus(); };
 window.addEventListener('pagehide',reset);
 window.addEventListener('pageshow',reset);
