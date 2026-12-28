@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>랜덤 조 편성</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fc;color:#16284a;font:16px/1.6 system-ui,"Malgun Gothic",sans-serif;word-break:keep-all}
+main{width:min(960px,92%);margin:5vh auto}
+header,.row,label,.step,h3{display:flex;align-items:center;gap:12px}
+header{margin-bottom:24px}
+svg{width:54px;height:54px;background:#2355da;color:white;border-radius:17px;padding:12px;flex:none}
+h1,h2,h3,p,ul{margin:0}
+h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.05em}
+p,footer{color:#546683;font-size:15px}
+section,article{background:white;border:1px solid #dce4f1;border-radius:20px;padding:clamp(18px,3vw,30px);box-shadow:0 6px 24px #25416d08}
+.row,label,h3{justify-content:space-between}
+label,h2,h3{font-size:20px;font-weight:700}
+span{font-size:15px;background:#eaf1ff;color:#214ebe;border-radius:20px;padding:3px 13px;font-weight:700}
+textarea,input,button{font:inherit;color:inherit;border:1px solid #ccd7ea;border-radius:12px;background:white}
+textarea{width:100%;height:clamp(170px,28vh,320px);display:block;padding:14px 18px;margin:12px 0;resize:vertical;font-size:18px;line-height:1.7}
+textarea::placeholder{color:#687b99}
+button{padding:10px 16px;cursor:pointer;font-weight:700}
+button:hover{background:#edf3ff}
+:focus-visible{outline:3px solid #799dfb;outline-offset:2px}
+.step{gap:4px}
+.step button{width:46px;padding:4px;font-size:23px}
+input{width:76px;text-align:center;font-weight:700;font-size:20px;padding:6px;appearance:textfield}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none}
+#make{width:100%;margin-top:20px;background:#2355da;color:white;border:none;font-size:19px;padding:14px}
+#make:hover{background:#1743bc}
+#notice:not(:empty){background:#fff1ed;color:#9b301e;padding:12px;margin:12px 0;border-radius:10px;overflow-wrap:anywhere}
+#results{margin-top:30px}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin-top:14px}
+article{padding:20px}
+h3{color:#204ec2;border-bottom:1px solid #e5ebf6;padding-bottom:12px}
+ul{list-style:none;padding:10px 0 0;font-size:20px;line-height:1.85;overflow-wrap:anywhere}
+footer{margin-top:16px}
+#reset{background:transparent;border:0;flex:none;color:#405679}
+@media(max-width:560px){footer.row{flex-direction:column-reverse;gap:4px;text-align:center}header{align-items:flex-start}main{margin:24px auto}.step button{width:40px}input{width:62px}}
+</style>
+<main>
+ <header>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h3c6 0 8 14 14 14h3m-3-3 3 3-3 3M2 19h3q2 0 5-4M14 9q3-4 5-4h3m-3-3 3 3-3 3"/></svg>
+  <div><h1>랜덤 조 편성</h1><p>명단을 붙여 넣고 조의 수를 정해 주세요.</p></div>
+ </header>
+ <section>
+  <label for="names">학생 명단 <span id="total">총 0명</span></label>
+  <textarea id="names" autocomplete="off" spellcheck="false" autocorrect="off" placeholder="한 줄에 한 명씩 입력하세요.&#10;학생 1&#10;학생 2&#10;학생 3"></textarea>
+  <div class="row">
+   <label for="count">조의 수</label>
+   <div class="step">
+    <button id="minus" aria-label="조의 수 줄이기">−</button>
+    <input id="count" type="number" min="1" step="1" value="3" autocomplete="off" inputmode="numeric">
+    <button id="plus" aria-label="조의 수 늘리기">+</button>
+   </div>
+  </div>
+  <p id="notice" role="alert"></p>
+  <button id="make">무작위 조 편성하기</button>
+ </section>
+ <div id="results" hidden>
+  <div class="row"><h2 id="summary" aria-live="polite"></h2><button id="again">다시 섞기</button></div>
+  <div id="cards"></div>
+ </div>
+ <footer class="row"><div>명단은 이 화면에서만 사용하며 전송하거나 저장하지 않습니다.</div><button id="reset">전체 초기화</button></footer>
+</main>
+<small style="display:block;text-align:center;padding-bottom:6px;white-space:nowrap;font-size:17px;font-weight:600;color:#546683;pointer-events:none">Programmed by 이현구 with AI</small>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const roster = get('names'), count = get('count'), notice = get('notice');
+function readNames(){
+  return roster.value.split(/\r\n?|\n/).map(name => name.trim().normalize('NFC')).filter(Boolean);
+}
+function refresh(){
+  get('results').hidden = true;
+  get('cards').replaceChildren();
+  const names = readNames();
+  get('total').textContent = '총 ' + names.length + '명';
+  const freq = new Map();
+  for(const name of names) freq.set(name, (freq.get(name) || 0) + 1);
+  const duplicates = [...freq].filter(([,n]) => n > 1).map(([name,n]) => name+'('+n+'회)');
+  notice.textContent = duplicates.length ? '중복된 이름이 있습니다. '+duplicates.join(', ')+'. 동명이인은 A, B 등으로 구분해 주세요.' : '';
+  return names;
+}
+function divide(names,k){
+  const shuffled = names.slice();
+  for(let i=shuffled.length-1; i>0; i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [shuffled[i],shuffled[j]] = [shuffled[j],shuffled[i]];
+  }
+  const groups = Array.from({length:k}, () => []);
+  shuffled.forEach((name,i) => groups[i%k].push(name));
+  return groups;
+}
+function add(parent,tag,text=''){
+  const el = document.createElement(tag);
+  el.textContent = text;
+  parent.append(el);
+  return el;
+}
+function make(){
+  const names = refresh(), k = Number(count.value);
+  if(notice.textContent) return;
+  if(!names.length) return notice.textContent = '학생 이름을 한 명 이상 입력해 주세요.';
+  if(!Number.isInteger(k) || k<1) return notice.textContent = '조의 수는 1 이상의 정수로 입력해 주세요.';
+  if(k>names.length) return notice.textContent = '조의 수는 학생 수('+names.length+'명)를 넘을 수 없습니다.';
+  divide(names,k).forEach((group,i) => {
+    const card = add(get('cards'),'article');
+    add(add(card,'h3',(i+1)+'조'),'span',group.length+'명');
+    const list = add(card,'ul');
+    group.forEach(name => add(list,'li',name));
+  });
+  get('summary').textContent = '편성 결과 · '+k+'개 조';
+  get('results').hidden = false;
+  get('results').scrollIntoView({block:'nearest'});
+}
+function reset(){
+  roster.value = '';
+  count.value = '3';
+  refresh();
+}
+roster.oninput = count.oninput = refresh;
+for(const [id,delta] of [['minus',-1],['plus',1]]){
+  get(id).onclick = () => {
+    count.value = Math.max(1,Math.trunc(Number(count.value))+delta);
+    refresh();
+  };
+}
+get('make').onclick = get('again').onclick = make;
+get('reset').onclick = () => { reset(); roster.focus(); };
+window.addEventListener('pagehide',reset);
+window.addEventListener('pageshow',reset);
+</script>
+</html>
