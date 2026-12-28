@@ -81,6 +81,25 @@ button:disabled{opacity:.55}
 #restore{width:100%}
 #bodyText,#words{word-break:keep-all;overflow-wrap:anywhere;hyphens:none}
 .recording #shadeRow,.recording #options{display:none}
+#record[data-shape]::before{content:attr(data-shape) ' · ';font-weight:500}
+@media(orientation:landscape){
+  #practice,#practice.camera{
+    display:grid;grid-template-columns:minmax(0,1fr) clamp(230px,31vw,290px);
+    grid-template-rows:auto minmax(0,1fr);gap:6px 12px;
+    padding: max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))
+  }
+  #practice>.row{grid-area:1/2;flex-wrap:wrap;gap:0 8px;padding:0 10px}
+  #practice #clock{font-size:13px}
+  #practice.camera #clock{order:3;width:100%;text-align:center;padding-bottom:3px}
+  #practice #controls{grid-area:2/2;align-self:start;margin:0;max-height:100%;overflow:auto;padding:6px 10px 10px}
+  #controls label{gap:6px;min-height:38px;font-size:13px}
+  #controls output{min-width:63px}
+  #controls button{padding:0 5px;font-size:14px;min-height:40px;height:42px}
+  #practice #window{grid-area:1/1/3/2;justify-self:center;width:min(100%,640px);min-width:0}
+  #practice.camera #window{align-self:start;height:min(34dvh,165px);margin:0;width:min(94%,480px)}
+  #practice.camera #hint{grid-area:2/1;align-self:end;justify-self:center;max-height:55%}
+  #practice.camera #counter{left:34%;top:53%;width:84px;font-size:54px}
+}
 </style>
 <main id="editor">
 <header>
@@ -224,6 +243,7 @@ $('save').onclick=()=>{
 let progress=0, running=false, last=0, frame
 function draw(){
   const words=$('words'), line=Number(size.value)*1.6
+  if(!readingWidth) readingWidth=words.offsetWidth
   const center=$('window').clientHeight*(cameraMode?.30:.45)
   const y=center-line/2-progress*words.offsetHeight
   words.style.transform='translateY('+y+'px)'
@@ -267,6 +287,7 @@ async function keepScreenOn(){
   }finally{requestingLock=false}
 }
 function showReader(camera){
+  readingWidth=0
   cameraMode=camera
   $('practice').classList.toggle('camera',camera)
   for(const el of [preview,$('flip'),$('shadeRow')]) el.hidden=!camera
@@ -324,7 +345,18 @@ function cameraError(error){
       return guide
   }
 }
-async function connectCamera(target, switching=false, warning=''){
+const mobile=!!(navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
+  (navigator.maxTouchPoints>1 && ('orientation' in window||navigator.platform==='MacIntel')))
+const portrait=()=>innerHeight>innerWidth
+const sourcePortrait=()=>preview.videoHeight>preview.videoWidth
+const needsCrop=()=>mobile && portrait()!==sourcePortrait()
+function updateShape(){
+  record.dataset.shape=(mobile?portrait():sourcePortrait())?'세로 영상':'가로 영상'
+}
+let directionTimer
+async function connectCamera(target, switching=false, warning='',retried=false){
+  clearTimeout(directionTimer)
+  record.removeAttribute('data-shape')
   stopCamera()
   const id=requestId
   $('flip').disabled=true
@@ -335,7 +367,8 @@ async function connectCamera(target, switching=false, warning=''){
     const open=video=>navigator.mediaDevices.getUserMedia({video,audio:true})
     let stream
     try{
-      stream=await open({facingMode,width:{ideal:1920},height:{ideal:1080}})
+      const tall=mobile&&portrait()
+      stream=await open({facingMode,width:{ideal:tall?1080:1920},height:{ideal:tall?1920:1080}})
     }catch(error){
       if(id!==requestId||!['OverconstrainedError','NotReadableError','AbortError'].includes(error.name)) throw error
       stream=await open({facingMode})
@@ -354,6 +387,12 @@ async function connectCamera(target, switching=false, warning=''){
     }
     await preview.play()
     if(id!==requestId) return
+    if(needsCrop()&&!retried){
+      await new Promise(resolve=>setTimeout(resolve,350))
+      if(id!==requestId) return
+      if(needsCrop()) return connectCamera(facing,false,warning,true)
+    }
+    updateShape()
     $('flip').disabled=false
     keepScreenOn()
     $('record').disabled=!window.MediaRecorder
@@ -386,6 +425,8 @@ function cancelCountdown(){
   $('counter').hidden=true
   lockReader(false)
   record.textContent='녹화 시작'
+  $('hint').textContent=''
+  if(cameraMode&&preview.srcObject) updateShape()
 }
 record.onclick=()=>{
   if(recorder) return finish(false)
@@ -393,7 +434,8 @@ record.onclick=()=>{
   progress=0
   play(false)
   lockReader(true)
-  $('hint').textContent=''
+  record.removeAttribute('data-shape')
+  $('hint').textContent=mobile?'녹화하는 동안 스마트폰을 돌리지 마세요':''
   record.textContent='카운트다운 취소'
   $('counter').hidden=false
   function step(n){
@@ -414,10 +456,43 @@ function recordingName(){
   const date=[now.getFullYear(),now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,'0')).join('-')
   return Array.from(title).slice(0,60).join('')+'_'+date
 }
+// 재연결 후에도 방향이 다른 기기에서는 카메라 영상의 중앙만 잘라 쓴다.
+function recordingSource(){
+  const stream=preview.srcObject
+  if(!needsCrop()) return {stream,stop(){}}
+  const canvas=document.createElement('canvas')
+  const w=preview.videoWidth,h=preview.videoHeight
+  const long=Math.min(1920,Math.min(w,h))
+  const short=Math.round(long*9/32)*2
+  canvas.width=portrait()?short:long
+  canvas.height=portrait()?long:short
+  const ctx=canvas.getContext('2d',{alpha:false})
+  const output=canvas.captureStream(30)
+  output.addTrack(stream.getAudioTracks()[0])
+  let raf
+  function renderFrame(){
+    const scale=Math.max(canvas.width/preview.videoWidth,canvas.height/preview.videoHeight)
+    const width=preview.videoWidth*scale,height=preview.videoHeight*scale
+    ctx.drawImage(preview,(canvas.width-width)/2,(canvas.height-height)/2,width,height)
+    raf=requestAnimationFrame(renderFrame)
+  }
+  renderFrame()
+  return {stream:output,stop(){
+    cancelAnimationFrame(raf)
+    output.getVideoTracks().forEach(track=>track.stop())
+  }}
+}
 function beginRecording(){
+  $('hint').textContent=''
+  let source
+  try{source=recordingSource()}catch{
+    cancelCountdown()
+    $('hint').textContent='카메라 방향을 맞추지 못했습니다. 원하는 방향으로 기기를 들고 카메라를 다시 열어 주세요.'
+    return
+  }
   keepScreenOn()
   const name=recordingName()
-  const settings=preview.srcObject.getVideoTracks()[0].getSettings()
+  const settings=source.stream.getVideoTracks()[0].getSettings()
   const pixels=(settings.width||preview.videoWidth)*(settings.height||preview.videoHeight)
   const videoBitsPerSecond=pixels>=1920*1080?10000000:pixels>=1280*720?6000000:3000000
   interrupted=false
@@ -428,15 +503,16 @@ function beginRecording(){
       const options=mimeType?{mimeType}:{}
       let session
       try{
-        session=new MediaRecorder(preview.srcObject,{...options,videoBitsPerSecond})
+        session=new MediaRecorder(source.stream,{...options,videoBitsPerSecond})
       }catch{
-        session=new MediaRecorder(preview.srcObject,options)
+        session=new MediaRecorder(source.stream,options)
       }
       const parts=[]
       session.ondataavailable=event=>{if(event.data.size) parts.push(event.data)}
       session.onerror=()=>{if(recorder===session) finish(true,'녹화 오류로 일부 내용이 누락될 수 있습니다.')}
       session.onstop=()=>{
         if(recorder!==session) return
+        source.stop()
         clearInterval(timer)
         recorder=null
         closeReader()
@@ -453,6 +529,7 @@ function beginRecording(){
     }catch{ /* 다음 형식으로 시도 */ }
   }
   if(!recorder){
+    source.stop()
     cancelCountdown()
     $('hint').textContent='녹화를 시작하지 못했습니다. 카메라와 마이크 권한을 확인하거나 다른 브라우저에서 시도하세요.'
     return
@@ -570,7 +647,64 @@ function exitResult(retry){
 }
 $('retry').onclick=()=>exitResult(true)
 $('edit').onclick=()=>exitResult(false)
-window.onresize=()=>{if(!$('practice').hidden) draw()}
+let readingWidth=0, wasPortrait=portrait()
+function reflowReader(){
+  const words=$('words'), width=words.offsetWidth
+  if(readingWidth&&width!==readingWidth&&progress>0&&progress<1&&words.firstChild){
+    // 이전 화면에서 읽던 줄의 첫 글자를 새 줄바꿈에서도 따라간다.
+    const range=document.createRange(), node=words.firstChild
+    const line=Number(size.value)*1.6
+    function lineIndex(i){
+      range.setStart(node,i)
+      range.setEnd(node,i+1)
+      return Math.round((range.getBoundingClientRect().top-words.getBoundingClientRect().top)/line)
+    }
+    words.style.width=readingWidth+'px'
+    const position=progress*words.offsetHeight/line
+    let low=0,high=node.length-1
+    while(low<high){
+      const mid=Math.floor((low+high)/2)
+      if(lineIndex(mid)<Math.floor(position)) low=mid+1
+      else high=mid
+    }
+    words.style.width=''
+    progress=Math.min(.999999,(lineIndex(low)+position%1)*line/words.offsetHeight)
+  }
+  readingWidth=width
+  draw()
+}
+function onTurn(){
+  if(!mobile||!cameraMode) return
+  if(recorder){
+    if(recorder.state!=='inactive') finish(true,'방향이 바뀌어 녹화를 종료했습니다.')
+    return
+  }
+  if(!$('counter').hidden) cancelCountdown()
+  if(!preview.srcObject||$('flip').disabled) return
+  record.disabled=true
+  updateShape()
+  clearTimeout(directionTimer)
+  directionTimer=setTimeout(()=>{
+    if(!cameraMode||!preview.srcObject||recorder) return
+    if(needsCrop()) connectCamera(facing,false,'',true)
+    else{
+      updateShape()
+      record.disabled=!window.MediaRecorder
+    }
+  },450)
+}
+window.onresize=()=>{
+  if(!$('practice').hidden) reflowReader()
+  if(wasPortrait!==portrait()){
+    wasPortrait=portrait()
+    onTurn()
+  }
+}
+window.addEventListener('orientationchange',onTurn)
+screen.orientation?.addEventListener('change',onTurn)
+preview.addEventListener('resize',()=>{
+  if(cameraMode&&!recorder&&$('counter').hidden&&preview.videoWidth) updateShape()
+})
 update()
 render()
 </script>
