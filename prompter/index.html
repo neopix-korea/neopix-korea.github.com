@@ -56,6 +56,7 @@ footer{text-align:center;margin-top:auto;padding:4px 0 max(6px,env(safe-area-ins
 #clock{font-variant-numeric:tabular-nums}
 #notice{color:#2355da;text-align:center;margin-top:8px}
 #notice:empty{display:none}
+#outside{display:block;text-align:center;text-decoration:none;font-weight:650;border-radius:12px;padding:12px;margin:12px 0 8px}
 .pick{display:flex;align-items:center;gap:16px;width:100%;padding:18px;margin-top:12px;text-align:left;border:2px solid #d8e0ee;background:#fbfcff;color:#182745;font-size:18px}
 .pick i{flex:none;background:#2355da;border-radius:6px;width:36px;height:64px;margin:0 14px}
 #goWide i{width:64px;height:36px;margin:14px 0}
@@ -121,6 +122,10 @@ button:disabled{opacity:.55}
 <main id="entry">
 <header><svg viewBox="0 0 32 32" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="28" height="21" rx="4"/><path d="M11 10h12M11 15h9M11 20h7M12 29h8M16 25v4"/><path fill="white" stroke="none" d="M5 12l4 3-4 3z"/></svg>
 <div><h1>프롬프터</h1><p>어떤 모양으로 찍을지 먼저 고르세요.</p></div></header>
+<section id="inapp" hidden><h2>크롬이나 사파리로 열어 주세요</h2>
+<p>지금은 카카오톡, 텔레그램 같은 앱 안에서 열린 창입니다. 여기서는 촬영한 영상을 저장할 수 없습니다.</p>
+<a id="outside" class="primary">기본 브라우저로 열기</a>
+<p id="inappHelp"></p></section>
 <section><h2>영상 모양 선택</h2>
 <button class="pick" id="goWide"><i></i><span>가로로 시작<small>16:9 · 강의, 유튜브</small></span></button>
 <button class="pick" id="goTall"><i></i><span>세로로 시작<small>9:16 · 쇼츠, 릴스</small></span></button>
@@ -486,7 +491,28 @@ $('shapeNow').onclick=()=>{
   $('entry').hidden=false
   window.scrollTo(0,0)
 }
+// 카카오톡 등 앱 안의 창은 영상 저장을 지원하지 않으므로 기본 브라우저로 넘긴다.
+const agent=navigator.userAgent
+const kakao=/KAKAOTALK/i.test(agent)
+const inApp=kakao||/; wv\)|NAVER\(inapp|Instagram|FBAN|FBAV|\bLine\/|Telegram/i.test(agent)||!!window.TelegramWebviewProxy||
+  (/iPhone|iPad/i.test(agent)&&!/Safari\//i.test(agent)&&!navigator.standalone)
+if(inApp){
+  const here=location.href.split('#')[0]
+  const link=kakao?'kakaotalk://web/openExternal?url='+encodeURIComponent(here)
+    :/Android/i.test(agent)?'intent://'+here.replace(/^https?:\/\//,'')+'#Intent;scheme=https;end':''
+  $('inapp').hidden=false
+  $('outside').hidden=!link
+  if(link) $('outside').href=link
+  $('inappHelp').textContent=(link?'열리지 않으면 ':'')+'창의 메뉴(⋮ 또는 공유 단추)에서 「다른 브라우저로 열기」를 고르세요.'
+  if(kakao) window.addEventListener('load',()=>setTimeout(()=>{location.href=link},100))
+}
 async function openCamera(){
+  if(inApp){
+    $('editor').hidden=true
+    $('entry').hidden=false
+    window.scrollTo(0,0)
+    return
+  }
   message('')
   showReader(true)
   const id=requestId
@@ -710,7 +736,7 @@ $('download').onclick=()=>{
   document.body.append(a)
   a.click()
   a.remove()
-  $('status').textContent='기기의 다운로드 목록에서 저장 여부를 확인하세요.'
+  $('status').textContent=(/iPhone|iPad/i.test(navigator.userAgent)?'「파일」 앱의 다운로드 폴더를 확인하세요.':/Android/i.test(navigator.userAgent)?'「내 파일」 앱의 다운로드(Download) 폴더를 확인하세요.':'컴퓨터의 다운로드 폴더를 확인하세요.')+' 파일 이름: '+file.name
 }
 $('share').onclick=async()=>{
   const data={files:[file]}
