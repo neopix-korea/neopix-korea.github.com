@@ -59,7 +59,7 @@ footer{text-align:center;margin-top:auto;padding:4px 0 max(6px,env(safe-area-ins
 #camera{width:100%;margin-top:10px;height:48px}
 #notice,#hint{white-space:pre-line}
 #preview{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#101b31}
-#preview.crop{margin:auto;width:min(100%,calc(100dvh*9/16));height:min(100%,calc(100vw*16/9));object-fit:cover}
+#preview.crop{margin:auto;width:min(100%,calc(100dvh*var(--ratio)));height:min(100%,calc(100vw/var(--ratio)));object-fit:cover}
 #preview.mirror{transform:scaleX(-1)}
 #practice.camera>*:not(video){position:relative}
 #practice.camera{padding: max(8px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
@@ -84,7 +84,7 @@ button:disabled{opacity:.55}
 .recording #shadeRow,.recording #options{display:none}
 #record[data-shape]::before{content:attr(data-shape) ' · ';font-weight:500}
 @media(orientation:landscape){
-  #preview.crop{width:min(100%,calc(100dvh*16/9));height:min(100%,calc(100vw*9/16));margin:auto auto auto 0}
+  #preview.crop{margin:auto auto auto 0}
   #preview{object-position:left center}
   #preview.mirror{object-position:right center}
   #practice,#practice.camera{
@@ -353,10 +353,15 @@ const mobile=!!(navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.tes
   (navigator.maxTouchPoints>1 && ('orientation' in window||navigator.platform==='MacIntel')))
 const portrait=()=>innerHeight>innerWidth
 const sourcePortrait=()=>preview.videoHeight>preview.videoWidth
-const needsCrop=()=>mobile && portrait()!==sourcePortrait()
+const wrongTurn=()=>mobile && portrait()!==sourcePortrait()
+// 저장 영상은 항상 16:9(세로로 들면 9:16)로 맞춘다.
+const tall=()=>mobile?portrait():sourcePortrait()
+const ratio=()=>tall()?9/16:16/9
+const needsCrop=()=>Math.abs(preview.videoWidth/preview.videoHeight/ratio()-1)>.02
 function updateShape(){
+  preview.style.setProperty('--ratio',ratio())
   preview.classList.toggle('crop',needsCrop())
-  record.dataset.shape=(mobile?portrait():sourcePortrait())?'세로 영상':'가로 영상'
+  record.dataset.shape=tall()?'세로 영상':'가로 영상'
 }
 let directionTimer
 const TIP='가로 영상이 기본입니다. 폰을 가로로 눕혀 주세요.\n세로 영상은 이대로 녹화하면 됩니다.'
@@ -380,7 +385,7 @@ async function connectCamera(target, switching=false, warning='',retried=false){
     try{
       // 카메라 원래 규격(가로)으로 요청한다. 세로로 들면 브라우저가 돌려 준다.
       // resizeMode none: 브라우저가 가운데를 잘라 확대하지 못하게 한다.
-      stream=await open({facingMode,width:{ideal:1920},height:{ideal:1080},resizeMode:{ideal:'none'}})
+      stream=await open({facingMode,width:{ideal:1920},height:{ideal:1080},aspectRatio:{ideal:16/9},resizeMode:{ideal:'none'}})
     }catch(error){
       if(id!==requestId||!['OverconstrainedError','NotReadableError','AbortError'].includes(error.name)) throw error
       stream=await open({facingMode})
@@ -399,10 +404,10 @@ async function connectCamera(target, switching=false, warning='',retried=false){
     }
     await preview.play()
     if(id!==requestId) return
-    if(needsCrop()&&!retried){
+    if(wrongTurn()&&!retried){
       await new Promise(resolve=>setTimeout(resolve,350))
       if(id!==requestId) return
-      if(needsCrop()) return connectCamera(facing,false,warning,true)
+      if(wrongTurn()) return connectCamera(facing,false,warning,true)
     }
     updateShape()
     $('flip').disabled=false
@@ -469,16 +474,15 @@ function recordingName(){
   const date=[now.getFullYear(),now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,'0')).join('-')
   return Array.from(title).slice(0,60).join('')+'_'+date
 }
-// 재연결 후에도 방향이 다른 기기에서는 카메라 영상의 중앙만 잘라 쓴다.
+// 카메라가 16:9가 아니거나 방향이 다르면 영상의 중앙만 잘라 쓴다.
 function recordingSource(){
   const stream=preview.srcObject
   if(!needsCrop()) return {stream,stop(){}}
   const canvas=document.createElement('canvas')
   const w=preview.videoWidth,h=preview.videoHeight
-  const long=Math.min(1920,Math.min(w,h))
-  const short=Math.round(long*9/32)*2
-  canvas.width=portrait()?short:long
-  canvas.height=portrait()?long:short
+  const [a,b]=tall()?[9,16]:[16,9], unit=Math.min(w/a,h/b,120)
+  canvas.width=Math.round(a*unit/2)*2
+  canvas.height=Math.round(b*unit/2)*2
   const ctx=canvas.getContext('2d',{alpha:false})
   const output=canvas.captureStream(30)
   output.addTrack(stream.getAudioTracks()[0])
@@ -700,7 +704,7 @@ function onTurn(){
   clearTimeout(directionTimer)
   directionTimer=setTimeout(()=>{
     if(!cameraMode||!preview.srcObject||recorder) return
-    if(needsCrop()) connectCamera(facing,false,'',true)
+    if(wrongTurn()) connectCamera(facing,false,'',true)
     else{
       updateShape()
       record.disabled=!window.MediaRecorder
