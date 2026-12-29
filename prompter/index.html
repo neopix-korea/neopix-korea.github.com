@@ -596,6 +596,165 @@ function recordingSource(){
     output.getVideoTracks().forEach(track=>track.stop())
   }}
 }
+// 브라우저는 MP4를 여러 조각으로 나눠 저장하고 길이는 첫 조각만 적는다.
+// 카카오톡 등이 앞부분만 읽지 않도록 조각을 합치고 길이를 바르게 적는다(다시 압축하지 않음).
+async function joinMp4(blob){
+  const read=async(a,n)=>new DataView(await blob.slice(a,a+n).arrayBuffer())
+  const name=(v,p)=>String.fromCharCode(v.getUint8(p),v.getUint8(p+1),v.getUint8(p+2),v.getUint8(p+3))
+  const u64=(v,p)=>v.getUint32(p)*4294967296+v.getUint32(p+4)
+  const top=[]
+  for(let p=0;p+8<=blob.size;){
+    const v=await read(p,16)
+    let n=v.getUint32(0)
+    if(n===1) n=u64(v,8)
+    if(n===0) n=blob.size-p
+    if(n<8) throw Error('box')
+    top.push({type:name(v,4),at:p,size:n})
+    p+=n
+  }
+  const moofs=top.filter(b=>b.type==='moof'), head=top.find(b=>b.type==='moov')
+  if(!moofs.length||!head) return blob
+  const kids=(v,a,b)=>{
+    const list=[]
+    while(a+8<=b){
+      const n=v.getUint32(a)
+      if(n<8||a+n>b) throw Error('box')
+      list.push({type:name(v,a+4),at:a,body:a+8,end:a+n})
+      a+=n
+    }
+    return list
+  }
+  const m=await read(head.at,head.size)
+  const inside=(b,type)=>kids(m,b.body,b.end).find(x=>x.type===type)
+  const copy=b=>new Uint8Array(m.buffer.slice(b.at,b.end))
+  const root=kids(m,8,head.size), tracks=new Map()
+  for(const trak of root.filter(b=>b.type==='trak')){
+    const tkhd=inside(trak,'tkhd'), mdia=inside(trak,'mdia'), mdhd=inside(mdia,'mdhd')
+    const minf=inside(mdia,'minf'), stbl=inside(minf,'stbl')
+    if(m.getUint32(inside(stbl,'stsz').body+8)) throw Error('mixed')
+    const id=m.getUint32(tkhd.body+(m.getUint8(tkhd.body)?20:12))
+    const scale=m.getUint32(mdhd.body+(m.getUint8(mdhd.body)?20:12))
+    tracks.set(id,{tkhd,mdhd,mdia,minf,stbl,scale,sizes:[],times:[],shifts:[],keys:[],chunks:[],first:null,end:0,base:[0,0,0]})
+  }
+  for(const b of kids(m,root.find(b=>b.type==='mvex').body,root.find(b=>b.type==='mvex').end)){
+    if(b.type==='trex') tracks.get(m.getUint32(b.body+4)).base=[12,16,20].map(o=>m.getUint32(b.body+o))
+  }
+  const pieces=[]
+  let total=0
+  for(const moof of moofs){
+    const v=await read(moof.at,moof.size)
+    for(const traf of kids(v,8,moof.size).filter(b=>b.type==='traf')){
+      const parts=kids(v,traf.body,traf.end), h=parts.find(b=>b.type==='tfhd'), dt=parts.find(b=>b.type==='tfdt')
+      const flags=v.getUint32(h.body)&0xffffff, t=tracks.get(v.getUint32(h.body+4))
+      let p=h.body+8, origin=moof.at, [dur,size,mark]=t.base
+      if(flags&1){origin=u64(v,p);p+=8}
+      if(flags&2) p+=4
+      if(flags&8){dur=v.getUint32(p);p+=4}
+      if(flags&16){size=v.getUint32(p);p+=4}
+      if(flags&32) mark=v.getUint32(p)
+      if(dt){
+        const now=v.getUint8(dt.body)?u64(v,dt.body+4):v.getUint32(dt.body+4)
+        if(t.first===null) t.first=t.end=now
+        else if(now!==t.end){
+          const last=t.times.length-1
+          t.times[last]=Math.max(1,t.times[last]+now-t.end)
+          t.end=now
+        }
+      }
+      let next=origin
+      for(const run of parts.filter(b=>b.type==='trun')){
+        const f=v.getUint32(run.body)&0xffffff, n=v.getUint32(run.body+4)
+        let q=run.body+8, firstMark=null
+        if(f&1){next=origin+v.getInt32(q);q+=4}
+        if(f&4){firstMark=v.getUint32(q);q+=4}
+        const from=next
+        for(let i=0;i<n;i++){
+          let d=dur,z=size,k=i===0&&firstMark!==null?firstMark:mark,c=0
+          if(f&256){d=v.getUint32(q);q+=4}
+          if(f&512){z=v.getUint32(q);q+=4}
+          if(f&1024){k=v.getUint32(q);q+=4}
+          if(f&2048){c=v.getInt32(q);q+=4}
+          t.sizes.push(z);t.times.push(d);t.shifts.push(c);t.keys.push(!(k&65536))
+          t.end+=d;next+=z
+        }
+        if(!n) continue
+        if(next>blob.size) throw Error('cut')
+        t.chunks.push({at:total,n})
+        pieces.push(blob.slice(from,next))
+        total+=next-from
+      }
+    }
+  }
+  const used=[...tracks.values()].filter(t=>t.sizes.length)
+  if(!used.length) throw Error('empty')
+  const join=list=>{
+    const out=new Uint8Array(list.reduce((n,x)=>n+x.length,0))
+    let p=0
+    for(const x of list){out.set(x,p);p+=x.length}
+    return out
+  }
+  const words=list=>{
+    const v=new DataView(new ArrayBuffer(list.length*4))
+    list.forEach((x,i)=>v.setUint32(i*4,x>>>0))
+    return new Uint8Array(v.buffer)
+  }
+  const box=(type,...list)=>{
+    const body=join(list)
+    return join([words([body.length+8]),Uint8Array.from(type,c=>c.charCodeAt(0)),body])
+  }
+  const runs=list=>{
+    const out=[]
+    for(const x of list){
+      if(out.length&&out[out.length-1]===x) out[out.length-2]++
+      else out.push(1,x)
+    }
+    return out
+  }
+  // 길이 칸만 고친 머리 상자
+  const timed=(b,offset,value)=>{
+    const bytes=copy(b), v=new DataView(bytes.buffer)
+    if(bytes[8]) {v.setUint32(8+offset[1],Math.floor(value/4294967296));v.setUint32(12+offset[1],value>>>0)}
+    else v.setUint32(8+offset[0],value)
+    return bytes
+  }
+  const mvhd=root.find(b=>b.type==='mvhd'), movie=m.getUint32(mvhd.body+(m.getUint8(mvhd.body)?20:12))
+  const zero=Math.min(...used.map(t=>(t.first||0)/t.scale))
+  let longest=0
+  for(const t of used){
+    t.length=t.times.reduce((a,b)=>a+b,0)
+    t.delay=Math.round(((t.first||0)/t.scale-zero)*movie)
+    t.shown=Math.round(t.length/t.scale*movie)
+    longest=Math.max(longest,t.delay+t.shown)
+  }
+  function makeHead(start){
+    const traks=used.map(t=>{
+      const big=start+total>4294967295
+      const stsc=[]
+      t.chunks.forEach((c,i)=>{if(!i||c.n!==t.chunks[i-1].n) stsc.push(i+1,c.n,1)})
+      const times=runs(t.times), shifts=runs(t.shifts), keys=t.keys.flatMap((k,i)=>k?[i+1]:[])
+      const offsets=t.chunks.flatMap(c=>big?[Math.floor((start+c.at)/4294967296),start+c.at]:[start+c.at])
+      const stbl=box('stbl',copy(inside(t.stbl,'stsd')),
+        box('stts',words([0,times.length/2,...times])),
+        t.shifts.some(Boolean)?box('ctts',words([0x1000000,shifts.length/2,...shifts])):[],
+        keys.length<t.keys.length?box('stss',words([0,keys.length,...keys])):[],
+        box('stsc',words([0,stsc.length/3,...stsc])),
+        box('stsz',words([0,0,t.sizes.length,...t.sizes])),
+        box(big?'co64':'stco',words([0,t.chunks.length,...offsets])))
+      const minf=box('minf',...kids(m,t.minf.body,t.minf.end).filter(b=>b.type!=='stbl').map(copy),stbl)
+      const mdia=box('mdia',timed(t.mdhd,[16,24],t.length),
+        ...kids(m,t.mdia.body,t.mdia.end).filter(b=>!['mdhd','minf'].includes(b.type)).map(copy),minf)
+      const edit=t.delay?box('edts',box('elst',words([0,2,t.delay,0xffffffff,65536,t.shown,0,65536]))):[]
+      return box('trak',timed(t.tkhd,[20,28],t.delay+t.shown),edit,mdia)
+    })
+    return box('moov',timed(mvhd,[16,24],longest),...traks)
+  }
+  const kind=box('ftyp',Uint8Array.from('isom\0\0\x02\0isomiso2avc1mp41',c=>c.charCodeAt(0)))
+  const large=total+8>4294967295, lead=large?16:8
+  const start=kind.length+makeHead(0).length+lead
+  const label=large?join([words([1]),Uint8Array.from('mdat',c=>c.charCodeAt(0)),words([Math.floor((total+16)/4294967296),total+16])])
+    :join([words([total+8]),Uint8Array.from('mdat',c=>c.charCodeAt(0))])
+  return new Blob([kind,makeHead(start),label,...pieces],{type:blob.type})
+}
 function beginRecording(){
   $('hint').textContent=''
   let source
@@ -624,16 +783,20 @@ function beginRecording(){
       const parts=[]
       session.ondataavailable=event=>{if(event.data.size) parts.push(event.data)}
       session.onerror=()=>{if(recorder===session) finish(true,'녹화 오류로 일부 내용이 누락될 수 있습니다.')}
-      session.onstop=()=>{
+      session.onstop=async()=>{
         if(recorder!==session) return
         source.stop()
         clearInterval(timer)
+        const type=(parts[0]?.type||session.mimeType||mimeType).split(';')[0]
+        let made=new Blob(parts,{type})
+        if(type==='video/mp4'&&parts.length){
+          try{made=await joinMp4(made)}catch(error){console.warn('MP4 정리 실패, 원본을 사용합니다.',error)}
+        }
         recorder=null
         closeReader()
         if(!parts.length) return message('녹화된 영상이 없습니다. 카메라와 마이크를 확인한 뒤 다시 촬영하세요.')
-        const type=(parts[0].type||session.mimeType||mimeType).split(';')[0]
         const ext=type==='video/ogg'?'ogv':type.split('/')[1]||'webm'
-        const clip=new File(parts,name+'.'+ext,{type})
+        const clip=new File([made],name+'.'+ext,{type})
         showResult(clip,false,reason)
         if(interrupted) keepClip(clip)
       }
